@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reitstunden Christina</title>
+<meta name="claude:search" content="Terminplan für Reitstunden: freie Termine ansehen, sich mit Namen eintragen und per WhatsApp abmelden. Eine eigene, mit Code geschützte Ansicht zum Eintragen und Ändern von Terminen, dazu Impressum und Datenschutzerklärung. Ruhiges Design mit Pferdelogo, Buchungsseite für einen Reitbetrieb.">
+<script>
+  // ===== Die zwei Werte aus Firebase (dürfen öffentlich sein, den Schutz übernehmen die Datenbankregeln) =====
+  window.EINSTELLUNGEN = {
+    datenbank: "https://reitstunden-christina-default-rtdb.europe-west1.firebasedatabase.app",
+    apiKey: "AIzaSyC0V-9KDqpwysP_zz2FSwKJoLHwHIV8mGk"
+  };
+</script>
+<style>
+/* Aufbau: Kopf mit Logo, darunter ein Stundenplan nach Tagen, die Uhrzeit ist der Anker jeder Zeile. */
+:root {
+  color-scheme: light;
+  --bg: #f6f8f5;
+  --surface: #ffffff;
+  --ink: #1c2b22;
+  --muted: #58685d;
+  --line: #dbe3da;
+  --forest: #1f5a41;
+  --on-forest: #ffffff;
+  --moss: #e7f0e9;
+  --leather: #9b5a2a;
+  --danger: #a32d2d;
+  /* nur Schriften, die auf dem Gerät schon da sind: nichts wird von fremden Servern geladen */
+  --display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #121814; --surface: #1a221d; --ink: #e8eee9; --muted: #a0b0a5; --line: #2d3a31;
+    --forest: #83c9a5; --on-forest: #0e1a13; --moss: #213128; --leather: #d79e6b; --danger: #f29292;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121814; --surface: #1a221d; --ink: #e8eee9; --muted: #a0b0a5; --line: #2d3a31;
+  --forest: #83c9a5; --on-forest: #0e1a13; --moss: #213128; --leather: #d79e6b; --danger: #f29292;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.5 var(--body); }
+.wrap { max-width: 760px; margin: 0 auto; padding: 0 20px; }
+h1, h2, h3 { font-family: var(--display); font-weight: 400; text-wrap: balance; margin: 0; }
+h1 { font-size: 2rem; line-height: 1.2; }
+h2 { font-size: 1.2rem; }
+p { margin: 0; }
+a { color: var(--forest); }
+:focus-visible { outline: 3px solid var(--leather); outline-offset: 2px; }
+
+header { background: var(--surface); border-bottom: 1px solid var(--line); }
+header .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding-top: 14px; padding-bottom: 14px; }
+.marke { display: flex; align-items: center; gap: 14px; }
+.marke svg { width: 58px; height: 76px; flex: none; }
+.marke strong { font: 400 1.35rem/1.2 var(--display); }
+nav { display: flex; gap: 4px; }
+nav a, .filter a { text-decoration: none; color: var(--muted); font-weight: 600; padding: 8px 14px; border-radius: 999px; }
+nav a[aria-current="page"], .filter a[aria-current="page"] { background: var(--moss); color: var(--forest); }
+
+main { padding-top: 32px; padding-bottom: 56px; display: grid; gap: 24px; }
+.ansicht { display: grid; gap: 20px; }
+.lead { color: var(--muted); margin-top: 4px; }
+.status { font-size: .9rem; color: var(--muted); border: 1px dashed var(--line); border-radius: 8px; padding: 10px 14px; }
+.hinweis { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; background: var(--moss); border-radius: 12px; padding: 14px 18px; }
+.filter { display: flex; flex-wrap: wrap; gap: 4px; }
+
+.tag-titel { margin: 12px 0 8px; }
+.plan { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.termin { display: grid; grid-template-columns: 84px 1fr auto; gap: 6px 16px; align-items: start; padding: 18px; }
+.termin + .termin { border-top: 1px solid var(--line); }
+.zeit { font: 400 1.6rem/1.1 var(--display); font-variant-numeric: tabular-nums; color: var(--forest); }
+.info { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.gruppe { font-weight: 700; }
+.leise { color: var(--muted); font-size: .92rem; }
+.plaetze { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.plaetze svg { width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-opacity: .35; stroke-width: 3.6; stroke-linecap: round; }
+.plaetze svg.belegt { stroke: var(--leather); stroke-opacity: 1; }
+.plaetze span { margin-left: 6px; font-size: .92rem; font-weight: 600; }
+.meins { font-size: .92rem; background: var(--moss); border-radius: 8px; padding: 8px 10px; margin-top: 4px; }
+.leer { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 28px 20px; text-align: center; color: var(--muted); }
+
+button, .knopf { font: 600 .95rem/1.2 var(--body); border: 1px solid var(--forest); border-radius: 10px; background: var(--forest); color: var(--on-forest); padding: 11px 18px; cursor: pointer; text-decoration: none; display: inline-block; }
+button.zweit, .knopf.zweit { background: transparent; color: var(--forest); }
+button.klein { padding: 6px 12px; font-size: .85rem; }
+button.weg { background: transparent; border-color: var(--line); color: var(--danger); }
+button:disabled { background: transparent; border-color: var(--line); color: var(--muted); cursor: default; }
+
+form { display: grid; gap: 14px; }
+.karte { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+.felder { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
+label { display: grid; gap: 5px; font-weight: 600; font-size: .9rem; min-width: 0; }
+input, select { font: 400 1rem var(--body); width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); }
+.fehler { color: var(--danger); font-weight: 600; font-size: .92rem; }
+.reihe { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.kopfzeile { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; padding: 16px 18px 6px; align-items: center; }
+.teilnehmer { list-style: none; margin: 0; padding: 0 18px 14px; }
+.teilnehmer li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 9px 0; border-top: 1px solid var(--line); }
+.block + .block { border-top: 6px solid var(--bg); }
+.neu { background: var(--leather); color: var(--surface); border-radius: 6px; font-size: .75rem; font-weight: 700; padding: 2px 7px; margin-left: 8px; }
+
+dialog { width: min(440px, calc(100% - 32px)); border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--ink); padding: 24px; }
+dialog::backdrop { background: rgb(10 25 16 / .55); }
+dialog form, #fertig { display: grid; gap: 14px; }
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); background: var(--ink); color: var(--bg); border-radius: 10px; padding: 12px 18px; font-weight: 600; }
+.toast:empty { display: none; }
+
+/* Finger statt Maus: alles mindestens 44px hoch */
+button, .knopf, input, select, nav a, .filter a { min-height: 44px; }
+nav a, .filter a, .knopf { display: inline-flex; align-items: center; justify-content: center; }
+input, select { min-width: 0; }
+input[type="date"], input[type="time"] { -webkit-appearance: none; appearance: none; display: block; }
+.meins a, .teilnehmer a { display: inline-block; padding: 8px 0; }
+dialog { max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow: auto; }
+.code { max-width: 360px; width: 100%; justify-self: center; }
+.haken { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 400; font-size: .95rem; }
+.haken input { width: 22px; height: 22px; min-height: 0; flex: none; }
+footer { display: flex; gap: 24px; padding-bottom: 32px; font-size: .92rem; }
+footer a, .zurueck, .links a { display: inline-flex; align-items: center; min-height: 44px; }
+.links { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.recht-text { display: grid; gap: 8px; overflow-wrap: anywhere; }
+.recht-text h2 { margin-top: 14px; }
+body.recht main > :not(#ansicht-recht) { display: none !important; }
+.kopf-christina { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+
+@media (max-width: 520px) {
+  .wrap { padding-left: 16px; padding-right: 16px; }
+  .marke svg { width: 46px; height: 60px; }
+  .marke strong { font-size: 1.15rem; }
+  h1 { font-size: 1.65rem; }
+  main { padding-top: 20px; }
+  .karte { padding: 16px; }
+  .felder { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hinweis .knopf, #n-senden { width: 100%; }
+  .termin { grid-template-columns: 62px 1fr; padding: 16px 14px; gap: 6px 10px; }
+  .termin > button { grid-column: 1 / -1; width: 100%; margin-top: 8px; }
+  .zeit { font-size: 1.3rem; }
+  .kopfzeile { padding-left: 14px; padding-right: 14px; }
+  .teilnehmer { padding-left: 14px; padding-right: 14px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="marke">
+      <svg viewBox="0 0 100 132" role="img" aria-label="Logo: Pferdekopf mit den Initialen CS">
+        <path fill="var(--forest)" d="M55 3 C50 8 47 14 46 21 C39 27 32 36 26 45 C21 53 14 59 11 66 C8 73 10 80 17 82 C22 84 27 82 30 78 C34 74 40 74 46 72 C51 71 54 68 56 64 C55 75 50 85 41 96 L87 96 C89 72 85 47 72 30 C69 25 66 22 63 20 C65 13 63 7 55 3 Z"/>
+        <path fill="none" stroke="var(--surface)" stroke-width="3.5" stroke-linecap="round" d="M62 22 C73 37 78 57 77 88 M62 22 C57 23 52 26 49 31"/>
+        <circle cx="45" cy="39" r="3.6" fill="var(--surface)"/>
+        <ellipse cx="18" cy="73" rx="2.4" ry="3.2" fill="var(--surface)" transform="rotate(35 18 73)"/>
+        <text x="50" y="128" text-anchor="middle" font-family="Georgia, serif" font-size="30" letter-spacing="3" fill="var(--forest)">CS</text>
+      </svg>
+      <strong>Reitstunden Christina</strong>
+    </div>
+    <nav id="nav" aria-label="Ansicht" hidden>
+      <a href="#alle" id="nav-reiten">Termine</a>
+      <a href="#christina" id="nav-christina">Für Christina</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="status" id="status">Termine werden geladen …</p>
+
+  <section class="ansicht" id="ansicht-reiten">
+    <div>
+      <h1>Freie Termine</h1>
+      <p class="lead">Such dir eine Stunde aus und trag dich mit deinem Namen ein.</p>
+    </div>
+    <div class="hinweis">
+      <p><strong>Abmelden bitte per WhatsApp</strong> bei Christina.</p>
+      <a class="knopf zweit" id="wa-allgemein" target="_blank" rel="noopener">WhatsApp öffnen</a>
+    </div>
+    <div class="filter" id="filter"></div>
+    <div id="liste"></div>
+  </section>
+
+  <section class="ansicht" id="ansicht-code" hidden>
+    <form class="karte code" id="code-form">
+      <div>
+        <h1>Nur für Christina</h1>
+        <p class="lead">Gib deinen Code ein.</p>
+      </div>
+      <label>Code <input id="code" type="password" inputmode="numeric" maxlength="12" required autocomplete="current-password"></label>
+      <p class="fehler" id="code-fehler" role="alert" hidden></p>
+      <button type="submit" id="code-senden">Öffnen</button>
+    </form>
+  </section>
+
+  <section class="ansicht" id="ansicht-christina" hidden>
+    <div class="kopf-christina">
+      <div>
+        <h1>Dein Stundenplan</h1>
+        <p class="lead">Neue Anmeldungen erscheinen hier von selbst.</p>
+      </div>
+      <button type="button" class="zweit" id="sperren">Abschließen</button>
+    </div>
+    <div class="hinweis" id="fehlt" hidden>
+      <p><strong>Für dein Impressum fehlen noch Angaben.</strong> Trag sie ganz unten ein, bevor du den Link verschickst.</p>
+    </div>
+    <form class="karte" id="neu">
+      <h2>Freien Termin eintragen</h2>
+      <div class="felder">
+        <label>Gruppe <select id="n-gruppe"></select></label>
+        <label>Datum <input type="date" id="n-datum" required></label>
+        <label>Uhrzeit <input type="time" id="n-zeit" value="15:00" required></label>
+        <label>Plätze <input type="number" id="n-plaetze" min="1" max="30" value="4" required></label>
+        <label>Wiederholen
+          <select id="n-wochen">
+            <option value="1">Nur einmal</option>
+            <option value="4">4 Wochen lang</option>
+            <option value="8">8 Wochen lang</option>
+          </select>
+        </label>
+      </div>
+      <label>Hinweis (freiwillig) <input type="text" id="n-hinweis" maxlength="120" placeholder="z. B. Ausritt in den Wald"></label>
+      <p class="fehler" id="n-fehler" hidden></p>
+      <div class="reihe"><button type="submit" id="n-senden">Termin eintragen</button></div>
+    </form>
+    <div class="hinweis" id="bescheid" hidden>
+      <p id="bescheid-text"></p>
+      <a class="knopf zweit" id="bescheid-link" target="_blank" rel="noopener">Nachricht in WhatsApp schreiben</a>
+    </div>
+    <div id="verwaltung"></div>
+    <form class="karte" id="einstellungen">
+      <h2>Deine Angaben</h2>
+      <label>Handynummer für Abmeldungen per WhatsApp <input type="tel" id="s-whatsapp" maxlength="30" autocomplete="off"></label>
+      <p class="leise">Ist sie eingetragen, öffnen die Abmelde-Knöpfe direkt den Chat mit dir. Sie ist dann auf der Seite zu sehen.</p>
+      <p class="leise">Alles ab hier steht öffentlich im Impressum und in der Datenschutzerklärung.</p>
+      <label>Vor- und Nachname <input id="s-inhaber" maxlength="80"></label>
+      <label>Straße und Hausnummer <input id="s-strasse" maxlength="80"></label>
+      <label>PLZ und Ort <input id="s-ort" maxlength="80"></label>
+      <label>E-Mail <input type="email" id="s-email" maxlength="80"></label>
+      <label>Telefon (freiwillig) <input type="tel" id="s-telefon" maxlength="30"></label>
+      <label>Aufsichtsbehörde (das Amt, das dir den Reitbetrieb erlaubt hat, meist das Veterinäramt) <input id="s-behoerde" maxlength="160"></label>
+      <label>Umsatzsteuer-ID (nur falls vorhanden) <input id="s-ustid" maxlength="30"></label>
+      <label>Registereintrag (nur falls vorhanden) <input id="s-register" maxlength="80"></label>
+      <div class="reihe"><button type="submit" class="zweit">Angaben speichern</button></div>
+    </form>
+    <p class="leise">Termine und Anmeldungen, die älter als 8 Wochen sind, werden gelöscht, wenn du diese Ansicht öffnest.</p>
+  </section>
+
+  <section class="ansicht" id="ansicht-recht" hidden>
+    <a href="#alle" class="zurueck">Zurück zu den Terminen</a>
+    <div class="karte recht-text" id="recht-inhalt"></div>
+  </section>
+</main>
+
+<dialog id="dialog" aria-labelledby="d-titel">
+  <form id="anmelden">
+    <div>
+      <h2 id="d-titel">Eintragen</h2>
+      <p class="leise" id="d-termin"></p>
+    </div>
+    <label>Vorname <input id="f-vorname" maxlength="40" required autocomplete="given-name"></label>
+    <label>Nachname <input id="f-nachname" maxlength="40" required autocomplete="family-name"></label>
+    <label>Handynummer (freiwillig, für Rückfragen) <input id="f-telefon" type="tel" maxlength="30" autocomplete="tel"></label>
+    <label class="haken"><input type="checkbox" id="f-merken"> Meinen Namen auf diesem Gerät merken</label>
+    <p class="leise">Deinen Namen und deine Nummer sieht nur Christina. Kinder unter 16 tragen bitte die Eltern ein. Mehr unter „Datenschutz“ am Seitenende.</p>
+    <p class="fehler" id="f-fehler" hidden></p>
+    <div class="reihe">
+      <button type="submit" id="f-senden">Verbindlich eintragen</button>
+      <button type="button" class="zweit" id="f-abbrechen">Abbrechen</button>
+    </div>
+  </form>
+  <div id="fertig" hidden>
+    <h2 id="e-titel"></h2>
+    <p id="e-text"></p>
+    <p class="leise">Kommt etwas dazwischen? Abmelden bitte per WhatsApp.</p>
+    <div class="reihe">
+      <button type="button" id="e-ok">Fertig</button>
+      <button type="button" class="zweit" id="e-weiter">Noch jemanden eintragen</button>
+    </div>
+  </div>
+</dialog>
+
+<footer class="wrap">
+  <a href="#impressum">Impressum</a>
+  <a href="#datenschutz">Datenschutz</a>
+</footer>
+
+<dialog id="hinweis-dialog" aria-labelledby="h-titel">
+  <div class="recht-text">
+    <h2 id="h-titel">Deine Daten</h2>
+    <p>Wenn du dich einträgst, speichern wir deinen Namen, den Termin und, wenn du magst, deine Handynummer, um die Reitstunden zu planen. Namen und Nummern sieht nur Christina.</p>
+    <p>Die Daten liegen bei Google (Firebase), die Seite kommt von GitHub. Beide erfahren dabei deine IP-Adresse.</p>
+    <p>Auf deinem Gerät merken wir uns deine Anmeldungen. Kinder unter 16 tragen bitte die Eltern ein.</p>
+    <p class="links"><a href="#datenschutz">Datenschutzerklärung</a> <a href="#impressum">Impressum</a></p>
+    <button type="button" id="h-ok" autofocus>OK</button>
+  </div>
+</dialog>
+
+<dialog id="aendern-dialog" aria-labelledby="b-titel">
+  <form id="aendern">
+    <h2 id="b-titel">Termin ändern</h2>
+    <div class="felder">
+      <label>Datum <input type="date" id="b-datum" required></label>
+      <label>Uhrzeit <input type="time" id="b-zeit" required></label>
+      <label>Gruppe <select id="b-gruppe"></select></label>
+      <label>Plätze <input type="number" id="b-plaetze" min="1" max="30" required></label>
+    </div>
+    <label>Hinweis (freiwillig) <input type="text" id="b-hinweis" maxlength="120"></label>
+    <p class="fehler" id="b-fehler" hidden></p>
+    <div class="reihe">
+      <button type="submit" id="b-senden">Änderung speichern</button>
+      <button type="button" class="zweit" id="b-abbrechen">Abbrechen</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const GRUPPEN = { kleine: "Kleine Gruppe", grosse: "Große Gruppe" };
+  const ADMIN_EMAIL = "christina@example.com";   // Nutzer, der in Firebase angelegt wird
+  const TEST_CODE = "";                          // Code wird nur von Firebase geprueft
+  const $ = (id) => document.getElementById(id);
+  let entsperrt = false;           // wurde der Code richtig eingegeben?
+  const data = { termine: {}, anmeldungen: {}, einstellungen: {} };
+  let store = null;
+  let darfVerwalten = false;
+  let darfSchreiben = true;
+  let geladen = false;
+  let bekannt = null;              // Anmeldungen, die beim Öffnen schon da waren
+  const gemeldet = new Set();
+  let offenerTermin = null;
+  let bearbeitet = null;           // Termin, der gerade geändert wird
+  let nachfrage = null;           // welcher Löschknopf wartet auf die zweite Bestätigung
+
+  /* ---------- kleine Helfer ---------- */
+  function el(tag, props, ...kinder) {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(props || {})) {
+      if (v === null || v === undefined || v === false) continue;
+      if (k === "onclick") n.addEventListener("click", v);
+      else if (k === "class") n.className = v;
+      else n.setAttribute(k, v === true ? "" : v);
+    }
+    n.append(...kinder.filter((k) => k !== null && k !== undefined && k !== false));
+    return n;
+  }
+  const neueId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const merken = (key, wert) => { try { localStorage.setItem(key, JSON.stringify(wert)); } catch (e) {} };
+  const erinnern = (key, sonst) => { try { return JSON.parse(localStorage.getItem(key)) ?? sonst; } catch (e) { return sonst; } };
+  const merkenSitzung = (key, wert) => { try { sessionStorage.setItem(key, JSON.stringify(wert)); } catch (e) {} };
+  const erinnernSitzung = (key) => { try { return JSON.parse(sessionStorage.getItem(key)); } catch (e) { return null; } };
+  const isoTag = (d) => [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-");
+  const beginn = (t) => new Date(t.datum + "T" + t.zeit);
+  const tagLang = (t) => beginn(t).toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
+  const wann = (t) => tagLang(t) + " um " + t.zeit + " Uhr";
+  const gruppenName = (g) => GRUPPEN[g] || "Gruppe";
+  const vollerName = (a) => a.vorname + " " + a.nachname;
+
+  function kommende() {
+    const jetzt = new Date();
+    return Object.entries(data.termine)
+      .map(([id, t]) => ({ id, ...t }))
+      .filter((t) => beginn(t) >= jetzt)
+      .sort((a, b) => beginn(a) - beginn(b));
+  }
+  function anmeldungenFuer(terminId) {
+    return Object.entries(data.anmeldungen)
+      .map(([id, a]) => ({ id, ...a }))
+      .filter((a) => a.terminId === terminId)
+      .sort((a, b) => a.erstellt - b.erstellt);
+  }
+  function whatsappLink(text) {
+    let nr = String((data.einstellungen.allgemein || {}).whatsapp || "").replace(/\D/g, "");
+    if (nr.startsWith("00")) nr = nr.slice(2);
+    else if (nr.startsWith("0")) nr = "49" + nr.slice(1);
+    return "https://wa.me/" + nr + "?text=" + encodeURIComponent(text);
+  }
+  let toastTimer;
+  function toast(text) {
+    $("toast").textContent = text;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { $("toast").textContent = ""; }, 5000);
+  }
+  function hufeisen(belegt) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 20 20");
+    svg.setAttribute("aria-hidden", "true");
+    if (belegt) svg.setAttribute("class", "belegt");
+    const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    p.setAttribute("d", "M5 17C2.5 13 2.5 9 4 6.500C5.500 4 7.500 3 10 3s4.500 1 6 3.500C17.500 9 17.500 13 15 17");
+    svg.append(p);
+    return svg;
+  }
+
+  /* ---------- Ansicht für die Reitschüler ---------- */
+  function ansicht() {
+    const h = location.hash.slice(1);
+    if (h === "christina" && darfVerwalten) return { seite: entsperrt ? "christina" : "code", gruppe: "alle" };
+    return { seite: "reiten", gruppe: GRUPPEN[h] ? h : "alle" };
+  }
+
+  function zeichneFilter(aktiv) {
+    $("filter").replaceChildren(...[["alle", "Alle"], ...Object.entries(GRUPPEN)].map(([key, name]) =>
+      el("a", { href: "#" + key, "aria-current": key === aktiv ? "page" : null, "data-key": "filter-" + key }, name)));
+  }
+
+  function terminZeile(t) {
+    const alle = anmeldungenFuer(t.id);
+    const sicher = alle.slice(0, t.plaetze);
+    const frei = t.plaetze - sicher.length;
+    const eigene = erinnern("rc-eigene", {});   // Namen, die auf diesem Gerät eingetragen wurden
+
+    const plaetze = el("div", { class: "plaetze" });
+    if (t.plaetze <= 10) for (let i = 0; i < t.plaetze; i++) plaetze.append(hufeisen(i < sicher.length));
+    plaetze.append(el("span", {}, frei > 0 ? frei + " von " + t.plaetze + " frei" : "Alle Plätze belegt"));
+
+    const info = el("div", { class: "info" },
+      el("div", { class: "gruppe" }, gruppenName(t.gruppe)),
+      t.hinweis ? el("div", { class: "leise" }, t.hinweis) : null,
+      plaetze,
+      ...alle.filter((a) => eigene[a.id]).map((a) =>
+        el("div", { class: "meins" },
+          eigene[a.id].vorname + (sicher.some((s) => s.id === a.id) ? " ist eingetragen. " : " steht auf der Warteliste. "),
+          el("a", { target: "_blank", rel: "noopener", href: whatsappLink("Hallo Christina, ich möchte " + vollerName(eigene[a.id]) + " abmelden: " + wann(t) + " (" + gruppenName(t.gruppe) + ").") }, "Abmelden per WhatsApp"))));
+
+    return el("div", { class: "termin" },
+      el("div", { class: "zeit" }, t.zeit),
+      info,
+      el("button", { type: "button", disabled: frei <= 0 || !darfSchreiben, "data-key": "ein-" + t.id, onclick: () => oeffneDialog(t.id) },
+        frei > 0 ? "Eintragen" : "Ausgebucht"));
+  }
+
+  function zeichneListe(gruppe) {
+    const termine = kommende().filter((t) => gruppe === "alle" || t.gruppe === gruppe);
+    if (!termine.length) {
+      $("liste").replaceChildren(el("p", { class: "leer" }, "Gerade sind keine Termine eingetragen. Sobald Christina welche einträgt, kannst du dich hier anmelden."));
+      return;
+    }
+    const tage = new Map();
+    for (const t of termine) tage.set(t.datum, [...(tage.get(t.datum) || []), t]);
+    $("liste").replaceChildren(...[...tage.values()].map((liste) =>
+      el("div", {},
+        el("h2", { class: "tag-titel" }, tagLang(liste[0])),
+        el("div", { class: "plan" }, ...liste.map(terminZeile)))));
+  }
+
+  /* ---------- Ansicht für Christina ---------- */
+  function loeschKnopf(key, text, frage, tun) {
+    const offen = nachfrage === key;
+    return el("button", {
+      type: "button", class: "klein weg", "data-key": key,
+      onclick: async () => {
+        if (!offen) { nachfrage = key; zeichne(); return; }
+        nachfrage = null;
+        try { await tun(); } catch (e) { toast("Löschen hat nicht geklappt. Versuch es nochmal."); }
+        zeichne();
+      }
+    }, offen ? frage : text);
+  }
+
+  function zeichneVerwaltung() {
+    const termine = kommende();
+    if (!termine.length) {
+      $("verwaltung").replaceChildren(el("p", { class: "leer" }, "Noch keine Termine. Trag oben den ersten ein."));
+      return;
+    }
+    $("verwaltung").replaceChildren(el("div", { class: "plan" }, ...termine.map((t) => {
+      const alle = anmeldungenFuer(t.id);
+      return el("div", { class: "block" },
+        el("div", { class: "kopfzeile" },
+          el("div", {},
+            el("h3", {}, wann(t)),
+            el("div", { class: "leise" }, gruppenName(t.gruppe) + ", " + Math.min(alle.length, t.plaetze) + " von " + t.plaetze + " belegt")),
+          el("div", { class: "reihe" },
+            el("button", { type: "button", class: "klein zweit", "data-key": "aendern-" + t.id, onclick: () => oeffneAendern(t.id) }, "Ändern"),
+            loeschKnopf("termin-" + t.id, "Termin löschen", "Wirklich löschen?", async () => {
+              for (const a of alle) await store.remove("anmeldungen", a.id);
+              await store.remove("termine", t.id);
+              if (alle.length) bescheidSagen("Der Termin ist gelöscht. Sag den Angemeldeten Bescheid:",
+                "Hallo zusammen, die Reitstunde am " + wann(t) + " (" + gruppenName(t.gruppe) + ") fällt leider aus. Viele Grüße, Christina");
+            }))),
+        el("ul", { class: "teilnehmer" },
+          ...(alle.length ? alle.map((a, i) =>
+            el("li", {},
+              el("div", {},
+                el("strong", {}, a.vorname ? vollerName(a) : "Ohne Namen"),
+                i >= t.plaetze ? " (Warteliste)" : null,
+                bekannt && !bekannt.has(a.id) ? el("span", { class: "neu" }, "neu") : null,
+                a.telefon ? el("div", {}, el("a", { href: "tel:" + String(a.telefon).replace(/[^\d+]/g, "") }, a.telefon)) : null),
+              loeschKnopf("anm-" + a.id, "Entfernen", "Wirklich entfernen?", () => store.remove("anmeldungen", a.id))))
+            : [el("li", { class: "leise" }, "Noch niemand eingetragen.")])));
+    })));
+  }
+
+  /* ---------- Impressum, Datenschutz, Hinweis ---------- */
+  const ANGABEN = ["whatsapp", "inhaber", "strasse", "ort", "email", "telefon", "behoerde", "ustid", "register"];
+  const PFLICHT = ["inhaber", "strasse", "ort", "email", "behoerde"];
+  const angaben = () => data.einstellungen.allgemein || {};
+  const rechtsseite = () => ["impressum", "datenschutz"].includes(location.hash.slice(1)) ? location.hash.slice(1) : null;
+
+  function zeichneRecht(seite) {
+    const a = angaben();
+    const wert = (feld) => a[feld] || "[noch nicht eingetragen]";
+    const h = (text) => el("h2", {}, text);
+    const p = (text) => el("p", {}, text);
+    const zeilen = (...z) => el("p", {}, ...z.filter(Boolean).flatMap((text, i) => (i ? [el("br"), text] : [text])));
+    const teile = seite === "impressum" ? [
+      el("h1", {}, "Impressum"),
+      h("Angaben nach § 5 DDG"),
+      zeilen("Reitstunden Christina", "Inhaberin: " + wert("inhaber"), wert("strasse"), wert("ort")),
+      h("Kontakt"),
+      zeilen("E-Mail: " + wert("email"), a.telefon && "Telefon: " + a.telefon),
+      a.behoerde && h("Zuständige Aufsichtsbehörde"), a.behoerde && p(a.behoerde),
+      a.ustid && h("Umsatzsteuer-ID"), a.ustid && p(a.ustid),
+      a.register && h("Registereintrag"), a.register && p(a.register)
+    ] : [
+      el("h1", {}, "Datenschutzerklärung"),
+      h("Wer ist verantwortlich?"),
+      zeilen("Reitstunden Christina", wert("inhaber"), wert("strasse"), wert("ort"), "E-Mail: " + wert("email")),
+      h("Welche Daten und wofür?"),
+      p("Wenn du dich einträgst, speichern wir Vorname, Nachname, den Termin, den Zeitpunkt der Anmeldung und, falls du sie angibst, deine Handynummer. Wir brauchen das, um die Reitstunden zu planen (Art. 6 Abs. 1 Buchst. b DSGVO). Ohne Vor- und Nachname ist keine Anmeldung möglich."),
+      p("Die Handynummer ist freiwillig (Art. 6 Abs. 1 Buchst. a DSGVO). Du kannst diese Einwilligung jederzeit widerrufen."),
+      h("Wer sieht die Daten?"),
+      p("Namen und Handynummern sieht nur die Inhaberin. Öffentlich sichtbar ist nur, wie viele Plätze belegt sind."),
+      h("Dienstleister"),
+      p("Die Seite wird über GitHub Pages bereitgestellt (GitHub, Inc., USA). Beim Aufruf verarbeitet GitHub technische Daten wie deine IP-Adresse, um die Seite sicher auszuliefern (Art. 6 Abs. 1 Buchst. f DSGVO)."),
+      p("Termine und Anmeldungen liegen in Google Firebase (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland), die Datenbank in Belgien. Auch Google erhält beim Abruf deine IP-Adresse."),
+      p("GitHub und Google können Daten auch in den USA verarbeiten. Grundlage sind das EU-U.S. Data Privacy Framework oder EU-Standardvertragsklauseln."),
+      h("Abmelden per WhatsApp"),
+      p("Wenn du über WhatsApp schreibst, verarbeitet WhatsApp (WhatsApp Ireland Limited) deine Daten nach eigenen Regeln."),
+      h("Speicherung auf deinem Gerät"),
+      p("Es gibt keine Werbung und kein Tracking. Auf deinem Gerät speichern wir, dass du den Hinweis gesehen hast, und deine eigenen Anmeldungen, damit du sie siehst und dich abmelden kannst. Deinen Namen und deine Nummer merken wir uns für das nächste Mal nur, wenn du das beim Eintragen ankreuzt."),
+      h("Wie lange?"),
+      p("Termine und Anmeldungen werden 8 Wochen nach dem Termin gelöscht, sobald die Inhaberin ihre Ansicht öffnet."),
+      h("Deine Rechte"),
+      p("Du kannst Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und deine Daten zum Mitnehmen verlangen und der Verarbeitung nach Art. 6 Abs. 1 Buchst. f widersprechen. Schreib dazu an die E-Mail-Adresse oben. Du kannst dich auch bei einer Datenschutz-Aufsichtsbehörde beschweren, zum Beispiel bei der deines Bundeslandes."),
+      h("Kinder"),
+      p("Kinder unter 16 Jahren werden bitte von ihren Eltern eingetragen.")
+    ];
+    $("recht-inhalt").replaceChildren(...teile.filter(Boolean));
+  }
+
+  let hinweisOk = erinnern("rc-hinweis", false) === true;
+  function pruefeHinweis() {
+    const d = $("hinweis-dialog");
+    if (!hinweisOk && !rechtsseite()) { if (!d.open) d.showModal(); }
+    else if (d.open) d.close();
+  }
+  $("hinweis-dialog").addEventListener("cancel", (e) => e.preventDefault());
+  $("hinweis-dialog").addEventListener("close", () => setTimeout(pruefeHinweis));
+  $("h-ok").addEventListener("click", () => { hinweisOk = true; merken("rc-hinweis", true); pruefeHinweis(); });
+
+  /* ---------- alte Termine löschen (Datensparsamkeit) ---------- */
+  let aufgeraeumt = false;
+  async function raeumeAuf() {
+    if (aufgeraeumt || !entsperrt || !store) return;
+    aufgeraeumt = true;
+    const grenze = Date.now() - 56 * 86400000;   // 8 Wochen
+    try {
+      for (const [id, t] of Object.entries(data.termine)) {
+        if (!(beginn(t) < grenze)) continue;
+        for (const a of anmeldungenFuer(id)) await store.remove("anmeldungen", a.id);
+        await store.remove("termine", id);
+      }
+    } catch (e) { toast("Alte Termine konnten nicht gelöscht werden."); }
+  }
+
+  /* ---------- alles neu zeichnen ---------- */
+  function zeichne() {
+    const recht = rechtsseite();
+    document.body.classList.toggle("recht", Boolean(recht));
+    $("ansicht-recht").hidden = !recht;
+    if (recht) zeichneRecht(recht);
+    if (!geladen) return;
+    const { seite, gruppe } = ansicht();
+    const fokus = document.activeElement && document.activeElement.dataset.key;
+    $("nav").hidden = !darfVerwalten;
+    $("ansicht-reiten").hidden = seite !== "reiten";
+    $("ansicht-code").hidden = seite !== "code";
+    $("ansicht-christina").hidden = seite !== "christina";
+    for (const [id, aktiv] of [["nav-reiten", seite === "reiten"], ["nav-christina", seite !== "reiten"]]) {
+      if (aktiv) $(id).setAttribute("aria-current", "page");
+      else $(id).removeAttribute("aria-current");
+    }
+    $("wa-allgemein").href = whatsappLink("Hallo Christina, ich möchte mich von einer Reitstunde abmelden: ");
+    for (const feld of ANGABEN) {
+      const eingabe = $("s-" + feld);
+      if (document.activeElement !== eingabe && !eingabe.dataset.geaendert) eingabe.value = angaben()[feld] || "";
+    }
+    $("fehlt").hidden = PFLICHT.every((feld) => angaben()[feld]);
+    zeichneFilter(gruppe);
+    zeichneListe(gruppe);
+    if (seite === "christina") { zeichneVerwaltung(); setTimeout(raeumeAuf); }
+    else $("verwaltung").replaceChildren();
+    if (fokus) document.querySelector('[data-key="' + CSS.escape(fokus) + '"]')?.focus({ preventScroll: true });
+  }
+
+  function datenDa() {
+    geladen = true;
+    if (bekannt === null) bekannt = new Set(Object.keys(data.anmeldungen));
+    else if (darfVerwalten) {
+      for (const [id, a] of Object.entries(data.anmeldungen)) {
+        const t = data.termine[a.terminId];
+        if (t && a.vorname && !bekannt.has(id) && !gemeldet.has(id) && ansicht().seite === "christina") {
+          gemeldet.add(id);
+          toast("Neu eingetragen: " + vollerName(a) + ", " + wann(t));
+        }
+      }
+    }
+    zeichne();
+  }
+
+  /* ---------- Termine ändern ---------- */
+  function bescheidSagen(hinweis, nachricht) {
+    $("bescheid-text").textContent = hinweis;
+    $("bescheid-link").href = "https://wa.me/?text=" + encodeURIComponent(nachricht);
+    $("bescheid").hidden = false;
+  }
+  function oeffneAendern(terminId) {
+    const t = data.termine[terminId];
+    bearbeitet = terminId;
+    $("b-gruppe").value = t.gruppe;
+    $("b-datum").value = t.datum;
+    $("b-zeit").value = t.zeit;
+    $("b-plaetze").value = t.plaetze;
+    $("b-hinweis").value = t.hinweis || "";
+    $("b-fehler").hidden = true;
+    $("aendern-dialog").showModal();
+  }
+  $("b-abbrechen").addEventListener("click", () => $("aendern-dialog").close());
+  $("aendern").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const alt = data.termine[bearbeitet];
+    if (!alt) return meldeFehler("b-fehler", "Diesen Termin gibt es nicht mehr.");
+    const neu = {
+      gruppe: $("b-gruppe").value, datum: $("b-datum").value, zeit: $("b-zeit").value,
+      plaetze: Number($("b-plaetze").value), hinweis: $("b-hinweis").value.trim()
+    };
+    if (!(beginn(neu) >= new Date())) return meldeFehler("b-fehler", "Bitte wähl einen Zeitpunkt, der noch kommt.");
+    const angemeldet = anmeldungenFuer(bearbeitet).length;
+    const belegt = Math.min(angemeldet, alt.plaetze);
+    if (!Number.isInteger(neu.plaetze) || neu.plaetze < 1) return meldeFehler("b-fehler", "Bitte gib mindestens einen Platz an.");
+    if (neu.plaetze < belegt) return meldeFehler("b-fehler", "Schon " + belegt + " eingetragen. Entferne zuerst jemanden oder wähl mindestens " + belegt + " Plätze.");
+    try {
+      await store.save("termine", bearbeitet, neu);
+    } catch (e) {
+      return meldeFehler("b-fehler", "Das Speichern hat nicht geklappt. Versuch es nochmal.");
+    }
+    $("aendern-dialog").close();
+    toast("Änderung gespeichert");
+    if (angemeldet && (alt.datum !== neu.datum || alt.zeit !== neu.zeit)) {
+      bescheidSagen("Der Termin ist verschoben. Sag den Angemeldeten Bescheid:",
+        "Hallo zusammen, die Reitstunde am " + wann(alt) + " (" + gruppenName(neu.gruppe) + ") ist verschoben. Neu: " + wann(neu) + ". Viele Grüße, Christina");
+    }
+  });
+
+  /* ---------- Anmelden ---------- */
+  const terminText = (t) => gruppenName(t.gruppe) + ", " + wann(t);
+  function oeffneDialog(terminId) {
+    const t = data.termine[terminId];
+    offenerTermin = terminId;
+    const name = erinnern("rc-name", {});
+    $("d-termin").textContent = terminText(t);
+    $("f-vorname").value = name.vorname || "";
+    $("f-nachname").value = name.nachname || "";
+    $("f-telefon").value = name.telefon || "";
+    $("f-merken").checked = Boolean(name.vorname);
+    $("f-fehler").hidden = true;
+    $("anmelden").hidden = false;
+    $("fertig").hidden = true;
+    $("dialog").showModal();
+  }
+  function meldeFehler(id, text) { $(id).textContent = text; $(id).hidden = false; }
+
+  $("anmelden").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const t = data.termine[offenerTermin];
+    const a = {
+      terminId: offenerTermin,
+      vorname: $("f-vorname").value.trim(),
+      nachname: $("f-nachname").value.trim(),
+      telefon: $("f-telefon").value.trim(),
+      erstellt: Date.now()
+    };
+    if (!t) return meldeFehler("f-fehler", "Diesen Termin gibt es nicht mehr.");
+    if ($("d-termin").textContent !== terminText(t)) {
+      $("d-termin").textContent = terminText(t);
+      return meldeFehler("f-fehler", "Christina hat den Termin gerade geändert. Prüf die neue Zeit und trag dich nochmal ein.");
+    }
+    if (!a.vorname || !a.nachname) return meldeFehler("f-fehler", "Bitte gib Vorname und Nachname ein.");
+    const da = anmeldungenFuer(offenerTermin);
+    const eigene = erinnern("rc-eigene", {});
+    const gleich = (x) => { const n = eigene[x.id] || (x.vorname ? x : null); return n && vollerName(n).toLowerCase() === vollerName(a).toLowerCase(); };
+    if (da.some(gleich)) return meldeFehler("f-fehler", vollerName(a) + " ist für diesen Termin schon eingetragen.");
+    if (da.length >= t.plaetze) return meldeFehler("f-fehler", "Der letzte Platz ist gerade weggegangen.");
+    const id = neueId();
+    $("f-senden").disabled = true;
+    try {
+      merken("rc-eigene", { ...eigene, [id]: { vorname: a.vorname, nachname: a.nachname } });
+      await store.save("anmeldungen", id, a);
+    } catch (e) {
+      $("f-senden").disabled = false;
+      return meldeFehler("f-fehler", "Das Speichern hat nicht geklappt. Prüf dein Internet und versuch es nochmal.");
+    }
+    $("f-senden").disabled = false;
+    if ($("f-merken").checked) merken("rc-name", { vorname: a.vorname, nachname: a.nachname, telefon: a.telefon });
+    else { try { localStorage.removeItem("rc-name"); } catch (e) {} }
+    const warteliste = anmeldungenFuer(a.terminId).findIndex((x) => x.id === id) >= t.plaetze;
+    $("e-titel").textContent = warteliste ? a.vorname + " steht auf der Warteliste" : a.vorname + " ist eingetragen";
+    $("e-text").textContent = warteliste
+      ? "Jemand war eine Sekunde schneller. Christina sieht deinen Eintrag."
+      : "Der Platz für " + wann(t) + " ist bestätigt. Das Pferd wird vor Ort geplant.";
+    $("anmelden").hidden = true;
+    $("fertig").hidden = false;
+    zeichne();
+  });
+  $("f-abbrechen").addEventListener("click", () => $("dialog").close());
+  $("e-ok").addEventListener("click", () => $("dialog").close());
+  $("e-weiter").addEventListener("click", () => {
+    $("f-vorname").value = "";
+    $("anmelden").hidden = false;
+    $("fertig").hidden = true;
+    $("f-vorname").focus();
+  });
+
+  /* ---------- Termine eintragen ---------- */
+  for (const feld of ["n-gruppe", "b-gruppe"]) $(feld).replaceChildren(...Object.entries(GRUPPEN).map(([k, v]) => el("option", { value: k }, v)));
+  for (const feld of ["n-datum", "b-datum"]) $(feld).min = isoTag(new Date());
+  $("neu").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    $("n-fehler").hidden = true;
+    const erster = new Date($("n-datum").value + "T" + $("n-zeit").value);
+    const plaetze = Number($("n-plaetze").value);
+    if (Number.isNaN(erster.getTime()) || erster < new Date()) return meldeFehler("n-fehler", "Bitte wähl einen Zeitpunkt, der noch kommt.");
+    if (!Number.isInteger(plaetze) || plaetze < 1) return meldeFehler("n-fehler", "Bitte gib mindestens einen Platz an.");
+    const wochen = Number($("n-wochen").value);
+    $("n-senden").disabled = true;
+    try {
+      for (let i = 0; i < wochen; i++) {
+        const tag = new Date(erster);
+        tag.setDate(tag.getDate() + 7 * i);
+        await store.save("termine", neueId(), {
+          gruppe: $("n-gruppe").value, datum: isoTag(tag), zeit: $("n-zeit").value,
+          plaetze, hinweis: $("n-hinweis").value.trim()
+        });
+      }
+      toast(wochen > 1 ? wochen + " Termine eingetragen" : "Termin eingetragen");
+      $("n-hinweis").value = "";
+    } catch (e) {
+      meldeFehler("n-fehler", "Das Speichern hat nicht geklappt. Versuch es nochmal.");
+    }
+    $("n-senden").disabled = false;
+  });
+  for (const feld of ANGABEN) $("s-" + feld).addEventListener("input", () => { $("s-" + feld).dataset.geaendert = "1"; });
+  $("einstellungen").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    try {
+      await store.save("einstellungen", "allgemein", Object.fromEntries(ANGABEN.map((feld) => [feld, $("s-" + feld).value.trim()])));
+      for (const feld of ANGABEN) delete $("s-" + feld).dataset.geaendert;
+      toast("Angaben gespeichert");
+    } catch (e) { toast("Das Speichern hat nicht geklappt."); }
+  });
+
+  /* ---------- Speicher: nur dieses Gerät (Testmodus) ---------- */
+  const leererStand = () => ({ termine: {}, anmeldungen: {}, einstellungen: {} });
+  function geraeteSpeicher() {
+    const KEY = "reitstunden-christina-v2";   // v1 enthielt Beispieldaten
+    let kopie = null;
+    let zuletzt = null;
+    const lesen = () => {
+      try {
+        const roh = localStorage.getItem(KEY);
+        if (roh) return JSON.parse(roh);
+      } catch (e) {}
+      return kopie || leererStand();
+    };
+    const zeigen = () => {
+      const stand = lesen();
+      const roh = JSON.stringify(stand);
+      if (roh === zuletzt) return;
+      zuletzt = roh;
+      Object.assign(data, stand);
+      datenDa();
+    };
+    const schreiben = (stand) => { kopie = stand; merken(KEY, stand); zeigen(); };
+    addEventListener("storage", zeigen);
+    setInterval(zeigen, 2000);
+    zeigen();
+    return {
+      ...codeTor(),
+      async save(sammlung, id, doc) { const s = lesen(); s[sammlung] = { ...s[sammlung], [id]: doc }; schreiben(s); },
+      async remove(sammlung, id) { const s = lesen(); delete s[sammlung][id]; schreiben(s); }
+    };
+  }
+
+  /* Code-Abfrage ohne Firebase (Test und private Vorschau) */
+  function codeTor() {
+    entsperrt = erinnernSitzung("rc-offen") === true;
+    return {
+      async anmelden(code) {
+        if (code !== TEST_CODE) return false;
+        merkenSitzung("rc-offen", true);
+        return true;
+      },
+      abmelden() { merkenSitzung("rc-offen", false); }
+    };
+  }
+
+  /* ---------- Speicher: Firebase (Online-Version, z. B. auf GitHub) ---------- */
+  function firebaseSpeicher(einstellungen) {
+    const basis = einstellungen.datenbank.trim().replace(/\/+$/, "");
+    const schluessel = encodeURIComponent(einstellungen.apiKey.trim());
+    let sitzung = erinnernSitzung("rc-sitzung");
+    let zuletzt = "";
+    let kette = Promise.resolve();
+    let unterwegs = false;
+    entsperrt = Boolean(sitzung);
+
+    const abmelden = () => { sitzung = null; entsperrt = false; merkenSitzung("rc-sitzung", null); };
+    const neueSitzung = (idToken, refreshToken, sekunden) => {
+      sitzung = { idToken, refreshToken, bis: Date.now() + (Number(sekunden) - 60) * 1000 };
+      merkenSitzung("rc-sitzung", sitzung);
+    };
+
+    async function token() {
+      if (!sitzung) throw new Error("Bitte gib den Code nochmal ein.");
+      if (Date.now() < sitzung.bis) return sitzung.idToken;
+      const antwort = await fetch("https://securetoken.googleapis.com/v1/token?key=" + schluessel, {
+        method: "POST", body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: sitzung.refreshToken })
+      });
+      if (!antwort.ok) { abmelden(); zeichne(); throw new Error("Bitte gib den Code nochmal ein."); }
+      const j = await antwort.json();
+      neueSitzung(j.id_token, j.refresh_token, j.expires_in);
+      return sitzung.idToken;
+    }
+
+    async function anfrage(pfad, { method = "GET", body, admin = false } = {}) {
+      const auth = admin ? "?auth=" + encodeURIComponent(await token()) : "";
+      const antwort = await fetch(basis + "/" + pfad + ".json" + auth, {
+        method, cache: "no-store", body: body === undefined ? undefined : JSON.stringify(body)
+      });
+      if (!antwort.ok) throw new Error("Die Datenbank hat abgelehnt (" + antwort.status + "). Prüf die Regeln in Firebase.");
+      return antwort.json();
+    }
+
+    async function einmalLaden() {
+      const [termine, angaben, oeffentlich, privat] = await Promise.all([
+        anfrage("termine"), anfrage("einstellungen"), anfrage("oeffentlich"),
+        sitzung ? anfrage("privat", { admin: true }) : null
+      ]);
+      const anmeldungen = {};
+      for (const [id, a] of Object.entries(oeffentlich || {})) anmeldungen[id] = { ...a, ...((privat || {})[id] || {}) };
+      const stand = { termine: termine || {}, anmeldungen, einstellungen: angaben || {} };
+      $("status").hidden = true;
+      const roh = JSON.stringify(stand);
+      if (roh === zuletzt) return;
+      zuletzt = roh;
+      Object.assign(data, stand);
+      datenDa();
+    }
+    // nacheinander laden, damit eine ältere Antwort nie eine neuere überschreibt
+    const laden = () => (kette = kette.catch(() => {}).then(einmalLaden));
+
+    async function takt() {
+      if (unterwegs || document.hidden) return;
+      unterwegs = true;
+      try { await laden(); }
+      catch (e) {
+        $("status").textContent = "Die Termine sind gerade nicht erreichbar. Prüf deine Internetverbindung.";
+        $("status").hidden = false;
+      }
+      unterwegs = false;
+    }
+    setInterval(takt, 5000);
+    document.addEventListener("visibilitychange", takt);
+    setTimeout(takt, 0);
+
+    return {
+      async anmelden(code) {
+        const antwort = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + schluessel, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: ADMIN_EMAIL, password: "reiten-" + code, returnSecureToken: true })
+        });
+        const j = await antwort.json();
+        if (!antwort.ok) {
+          const grund = (j.error && j.error.message) || "";
+          if (grund.startsWith("TOO_MANY")) throw new Error("Zu viele Versuche. Warte ein paar Minuten.");
+          if (/INVALID_LOGIN|INVALID_PASSWORD|EMAIL_NOT_FOUND/.test(grund)) return false;
+          throw new Error("Die Anmeldung ist in Firebase noch nicht richtig eingerichtet.");
+        }
+        neueSitzung(j.idToken, j.refreshToken, j.expiresIn);
+        try { await laden(); } catch (e) { abmelden(); throw e; }
+        return true;
+      },
+      abmelden() { abmelden(); laden().catch(() => {}); },
+      async save(sammlung, id, doc) {
+        if (sammlung === "anmeldungen") {
+          // Öffentlich steht nur, dass ein Platz belegt ist. Name und Nummer kann nur Christina lesen.
+          await anfrage("", { method: "PATCH", body: {
+            ["oeffentlich/" + id]: { terminId: doc.terminId, erstellt: { ".sv": "timestamp" } },
+            ["privat/" + id]: { vorname: doc.vorname, nachname: doc.nachname, telefon: doc.telefon }
+          } });
+        } else {
+          await anfrage(sammlung + "/" + id, { method: "PUT", body: doc, admin: true });
+        }
+        await laden().catch(() => {});
+      },
+      async remove(sammlung, id) {
+        if (sammlung === "anmeldungen") await anfrage("", { method: "PATCH", admin: true, body: { ["oeffentlich/" + id]: null, ["privat/" + id]: null } });
+        else await anfrage(sammlung + "/" + id, { method: "DELETE", admin: true });
+        await laden().catch(() => {});
+      }
+    };
+  }
+
+  /* ---------- Speicher: gemeinsame Datenbank ---------- */
+  async function datenbankSpeicher() {
+    const [db, user] = await Promise.all([claude.use("db"), claude.use("user")]);
+    if (!db) return null;
+    darfVerwalten = (await user?.canEdit()) ?? false;
+    darfSchreiben = (await user?.can("data.write")) ?? true;
+    const offen = new Set(["termine", "anmeldungen", "einstellungen"]);
+    const warten = setTimeout(() => { $("status").textContent = "Die Termine sind gerade nicht erreichbar. Sie erscheinen, sobald die Verbindung wieder da ist."; $("status").hidden = false; }, 10000);
+    for (const sammlung of [...offen]) {
+      db.collection(sammlung).onSnapshot((snap) => {
+        data[sammlung] = Object.fromEntries(snap.docs.map((d) => [d.id, d.data()]));
+        if (!snap.metadata.fromCache || snap.size) offen.delete(sammlung);
+        if (offen.size) return;
+        clearTimeout(warten);
+        $("status").textContent = darfSchreiben ? "" : "Du kannst die Termine ansehen, dich aber hier nicht eintragen. Schreib Christina per WhatsApp.";
+        $("status").hidden = darfSchreiben;
+        datenDa();
+      }, () => {
+        clearTimeout(warten);
+        $("status").textContent = "Die Termine konnten nicht geladen werden. Lade die Seite neu.";
+        $("status").hidden = false;
+      });
+    }
+    return {
+      ...codeTor(),
+      save: (sammlung, id, doc) => db.collection(sammlung).doc(id).set(doc),
+      remove: (sammlung, id) => db.collection(sammlung).doc(id).delete()
+    };
+  }
+
+  /* ---------- Start ---------- */
+  addEventListener("hashchange", () => {
+    nachfrage = null;
+    $("bescheid").hidden = true;
+    zeichne();
+    if (rechtsseite()) scrollTo(0, 0);
+    pruefeHinweis();
+  });
+  setInterval(zeichne, 60000);     // vergangene Termine verschwinden von selbst
+
+  $("code-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    if (!store) return;
+    $("code-fehler").hidden = true;
+    $("code-senden").disabled = true;
+    try {
+      if (await store.anmelden($("code").value.trim())) {
+        entsperrt = true;
+        $("code").value = "";
+        zeichne();
+      } else meldeFehler("code-fehler", "Der Code stimmt nicht.");
+    } catch (e) {
+      meldeFehler("code-fehler", e instanceof TypeError ? "Keine Verbindung. Versuch es gleich nochmal." : e.message);
+    }
+    $("code-senden").disabled = false;
+  });
+  $("sperren").addEventListener("click", () => {
+    entsperrt = false;
+    $("bescheid").hidden = true;
+    store.abmelden();
+    location.hash = "alle";
+    zeichne();
+  });
+
+  const fb = window.EINSTELLUNGEN || {};
+  if (fb.datenbank && fb.apiKey) {
+    darfVerwalten = true;
+    store = firebaseSpeicher(fb);
+  } else if (fb.datenbank || fb.apiKey) {
+    $("status").textContent = "Es fehlt noch einer der zwei Firebase-Werte oben in der Datei.";
+  } else if (window.claude?.use) {
+    datenbankSpeicher().then((s) => {
+      store = s;
+      if (!s) $("status").textContent = "Bitte melde dich an, um die Termine zu sehen.";
+    });
+  } else if (TEST_CODE) {
+    darfVerwalten = true;
+    $("status").textContent = "Testversion: Einträge werden nur auf diesem Gerät gespeichert.";
+    store = geraeteSpeicher();
+    zeichne();
+  } else {
+    $("status").textContent = "Diese Seite ist noch nicht mit der Datenbank verbunden.";
+  }
+  zeichne();
+  pruefeHinweis();
+})();
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
