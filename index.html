@@ -6,7 +6,7 @@
 <title>Reitstunden Christina</title>
 <meta name="claude:search" content="Terminplan für Reitstunden: freie Termine ansehen, sich mit Namen eintragen und per WhatsApp abmelden. Eine eigene, mit Code geschützte Ansicht zum Eintragen und Ändern von Terminen, dazu Impressum und Datenschutzerklärung. Ruhiges Design mit Pferdelogo, Buchungsseite für einen Reitbetrieb.">
 <script>
-  // ===== Die zwei Werte aus Firebase (dürfen öffentlich sein, den Schutz übernehmen die Datenbankregeln) =====
+  // ===== HIER die zwei Werte aus Firebase zwischen die Anführungszeichen einfügen =====
   window.EINSTELLUNGEN = {
     datenbank: "https://reitstunden-christina-default-rtdb.europe-west1.firebasedatabase.app",
     apiKey: "AIzaSyC0V-9KDqpwysP_zz2FSwKJoLHwHIV8mGk"
@@ -260,10 +260,9 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
       <p class="leise" id="d-termin"></p>
     </div>
     <label>Vorname <input id="f-vorname" maxlength="40" required autocomplete="given-name"></label>
-    <label>Nachname <input id="f-nachname" maxlength="40" required autocomplete="family-name"></label>
-    <label>Handynummer (freiwillig, für Rückfragen) <input id="f-telefon" type="tel" maxlength="30" autocomplete="tel"></label>
+    <label>Erster Buchstabe vom Nachnamen <input id="f-nachname" maxlength="1" required autocomplete="off" autocapitalize="characters"></label>
     <label class="haken"><input type="checkbox" id="f-merken"> Meinen Namen auf diesem Gerät merken</label>
-    <p class="leise">Deinen Namen und deine Nummer sieht nur Christina. Kinder unter 16 tragen bitte die Eltern ein. Mehr unter „Datenschutz“ am Seitenende.</p>
+    <p class="leise">Deinen Namen sieht nur Christina. Kinder unter 16 tragen bitte die Eltern ein. Mehr unter „Datenschutz“ am Seitenende.</p>
     <p class="fehler" id="f-fehler" hidden></p>
     <div class="reihe">
       <button type="submit" id="f-senden">Verbindlich eintragen</button>
@@ -289,7 +288,7 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
 <dialog id="hinweis-dialog" aria-labelledby="h-titel">
   <div class="recht-text">
     <h2 id="h-titel">Deine Daten</h2>
-    <p>Wenn du dich einträgst, speichern wir deinen Namen, den Termin und, wenn du magst, deine Handynummer, um die Reitstunden zu planen. Namen und Nummern sieht nur Christina.</p>
+    <p>Wenn du dich einträgst, speichern wir deinen Vornamen, den ersten Buchstaben vom Nachnamen und den Termin, um die Reitstunden zu planen. Die Namen sieht nur Christina.</p>
     <p>Die Daten liegen bei Google (Firebase), die Seite kommt von GitHub. Beide erfahren dabei deine IP-Adresse.</p>
     <p>Auf deinem Gerät merken wir uns deine Anmeldungen. Kinder unter 16 tragen bitte die Eltern ein.</p>
     <p class="links"><a href="#datenschutz">Datenschutzerklärung</a> <a href="#impressum">Impressum</a></p>
@@ -521,10 +520,9 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
       h("Wer ist verantwortlich?"),
       zeilen("Reitstunden Christina", wert("inhaber"), wert("strasse"), wert("ort"), "E-Mail: " + wert("email")),
       h("Welche Daten und wofür?"),
-      p("Wenn du dich einträgst, speichern wir Vorname, Nachname, den Termin, den Zeitpunkt der Anmeldung und, falls du sie angibst, deine Handynummer. Wir brauchen das, um die Reitstunden zu planen (Art. 6 Abs. 1 Buchst. b DSGVO). Ohne Vor- und Nachname ist keine Anmeldung möglich."),
-      p("Die Handynummer ist freiwillig (Art. 6 Abs. 1 Buchst. a DSGVO). Du kannst diese Einwilligung jederzeit widerrufen."),
+      p("Wenn du dich einträgst, speichern wir deinen Vornamen, den ersten Buchstaben deines Nachnamens, den Termin und den Zeitpunkt der Anmeldung. Wir brauchen das, um die Reitstunden zu planen (Art. 6 Abs. 1 Buchst. b DSGVO). Ohne diese Angaben ist keine Anmeldung möglich."),
       h("Wer sieht die Daten?"),
-      p("Namen und Handynummern sieht nur die Inhaberin. Öffentlich sichtbar ist nur, wie viele Plätze belegt sind."),
+      p("Die Namen sieht nur die Inhaberin. Öffentlich sichtbar ist nur, wie viele Plätze belegt sind."),
       h("Dienstleister"),
       p("Die Seite wird über GitHub Pages bereitgestellt (GitHub, Inc., USA). Beim Aufruf verarbeitet GitHub technische Daten wie deine IP-Adresse, um die Seite sicher auszuliefern (Art. 6 Abs. 1 Buchst. f DSGVO)."),
       p("Termine und Anmeldungen liegen in Google Firebase (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland), die Datenbank in Belgien. Auch Google erhält beim Abruf deine IP-Adresse."),
@@ -532,7 +530,7 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
       h("Abmelden per WhatsApp"),
       p("Wenn du über WhatsApp schreibst, verarbeitet WhatsApp (WhatsApp Ireland Limited) deine Daten nach eigenen Regeln."),
       h("Speicherung auf deinem Gerät"),
-      p("Es gibt keine Werbung und kein Tracking. Auf deinem Gerät speichern wir, dass du den Hinweis gesehen hast, und deine eigenen Anmeldungen, damit du sie siehst und dich abmelden kannst. Deinen Namen und deine Nummer merken wir uns für das nächste Mal nur, wenn du das beim Eintragen ankreuzt."),
+      p("Es gibt keine Werbung und kein Tracking. Auf deinem Gerät speichern wir, dass du den Hinweis gesehen hast, und deine eigenen Anmeldungen, damit du sie siehst und dich abmelden kannst. Deinen Namen merken wir uns für das nächste Mal nur, wenn du das beim Eintragen ankreuzt."),
       h("Wie lange?"),
       p("Termine und Anmeldungen werden 8 Wochen nach dem Termin gelöscht, sobald die Inhaberin ihre Ansicht öffnet."),
       h("Deine Rechte"),
@@ -665,8 +663,7 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
     const name = erinnern("rc-name", {});
     $("d-termin").textContent = terminText(t);
     $("f-vorname").value = name.vorname || "";
-    $("f-nachname").value = name.nachname || "";
-    $("f-telefon").value = name.telefon || "";
+    $("f-nachname").value = (name.nachname || "").charAt(0);
     $("f-merken").checked = Boolean(name.vorname);
     $("f-fehler").hidden = true;
     $("anmelden").hidden = false;
@@ -678,11 +675,12 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
   $("anmelden").addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const t = data.termine[offenerTermin];
+    const buchstabe = $("f-nachname").value.trim();
     const a = {
       terminId: offenerTermin,
       vorname: $("f-vorname").value.trim(),
-      nachname: $("f-nachname").value.trim(),
-      telefon: $("f-telefon").value.trim(),
+      nachname: buchstabe.toLocaleUpperCase("de") + ".",
+      telefon: "",   // wird nicht mehr abgefragt, die Datenbankregeln erwarten aber das Feld
       erstellt: Date.now()
     };
     if (!t) return meldeFehler("f-fehler", "Diesen Termin gibt es nicht mehr.");
@@ -690,7 +688,7 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
       $("d-termin").textContent = terminText(t);
       return meldeFehler("f-fehler", "Christina hat den Termin gerade geändert. Prüf die neue Zeit und trag dich nochmal ein.");
     }
-    if (!a.vorname || !a.nachname) return meldeFehler("f-fehler", "Bitte gib Vorname und Nachname ein.");
+    if (!a.vorname || !/^\p{L}$/u.test(buchstabe)) return meldeFehler("f-fehler", "Bitte gib deinen Vornamen und den ersten Buchstaben vom Nachnamen ein.");
     const da = anmeldungenFuer(offenerTermin);
     const eigene = erinnern("rc-eigene", {});
     const gleich = (x) => { const n = eigene[x.id] || (x.vorname ? x : null); return n && vollerName(n).toLowerCase() === vollerName(a).toLowerCase(); };
@@ -706,7 +704,7 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
       return meldeFehler("f-fehler", "Das Speichern hat nicht geklappt. Prüf dein Internet und versuch es nochmal.");
     }
     $("f-senden").disabled = false;
-    if ($("f-merken").checked) merken("rc-name", { vorname: a.vorname, nachname: a.nachname, telefon: a.telefon });
+    if ($("f-merken").checked) merken("rc-name", { vorname: a.vorname, nachname: a.nachname });
     else { try { localStorage.removeItem("rc-name"); } catch (e) {} }
     const warteliste = anmeldungenFuer(a.terminId).findIndex((x) => x.id === id) >= t.plaetze;
     $("e-titel").textContent = warteliste ? a.vorname + " steht auf der Warteliste" : a.vorname + " ist eingetragen";
