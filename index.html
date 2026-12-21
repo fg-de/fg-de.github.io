@@ -4,19 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reitstunden Christina</title>
+<meta name="theme-color" content="#3b2416">
 <meta name="claude:search" content="Terminplan für Reitstunden: freie Termine ansehen, sich mit Namen eintragen und per WhatsApp abmelden. Eine eigene, mit Code geschützte Ansicht zum Eintragen und Ändern von Terminen, dazu Impressum und Datenschutzerklärung. Ruhiges Design mit Pferdelogo, Buchungsseite für einen Reitbetrieb.">
 <style>
 /* Aufbau: Kopf mit Logo, darunter ein Stundenplan nach Tagen, die Uhrzeit ist der Anker jeder Zeile. */
 :root {
   color-scheme: light;
-  --bg: #f6f8f5;
-  --surface: #ffffff;
-  --ink: #1c2b22;
-  --muted: #58685d;
-  --line: #dbe3da;
-  --forest: #1f5a41;
-  --on-forest: #ffffff;
-  --moss: #e7f0e9;
+  --bg: #f6f0e2;
+  --surface: #fffbf2;
+  --ink: #2c1e12;
+  --muted: #6d5a45;
+  --line: #e4d8c0;
+  --sattel: #5f3a22;
+  --auf-sattel: #fff5e4;
+  --stroh: #efe1c1;
   --leather: #9b5a2a;
   --danger: #a32d2d;
   /* nur Schriften, die auf dem Gerät schon da sind: nichts wird von fremden Servern geladen */
@@ -26,14 +27,14 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --bg: #121814; --surface: #1a221d; --ink: #e8eee9; --muted: #a0b0a5; --line: #2d3a31;
-    --forest: #83c9a5; --on-forest: #0e1a13; --moss: #213128; --leather: #d79e6b; --danger: #f29292;
+    --bg: #16110d; --surface: #221b14; --ink: #f3e9d9; --muted: #b9a78f; --line: #3a2e22;
+    --sattel: #e5c28c; --auf-sattel: #2a1b0d; --stroh: #33271a; --leather: #d79e6b; --danger: #f29292;
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #121814; --surface: #1a221d; --ink: #e8eee9; --muted: #a0b0a5; --line: #2d3a31;
-  --forest: #83c9a5; --on-forest: #0e1a13; --moss: #213128; --leather: #d79e6b; --danger: #f29292;
+  --bg: #16110d; --surface: #221b14; --ink: #f3e9d9; --muted: #b9a78f; --line: #3a2e22;
+  --sattel: #e5c28c; --auf-sattel: #2a1b0d; --stroh: #33271a; --leather: #d79e6b; --danger: #f29292;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -43,30 +44,34 @@ h1, h2, h3 { font-family: var(--display); font-weight: 400; text-wrap: balance; 
 h1 { font-size: 2rem; line-height: 1.2; }
 h2 { font-size: 1.2rem; }
 p { margin: 0; }
-a { color: var(--forest); }
+a { color: var(--sattel); }
 :focus-visible { outline: 3px solid var(--leather); outline-offset: 2px; }
 
-header { background: var(--surface); border-bottom: 1px solid var(--line); }
+/* Kopf wie ein Sattel: dunkles Leder mit Naht, darauf das Pferd in Cognac */
+header { --kopf: #3b2416; --leather: #d79e6b; background: var(--kopf); color: #fbf1de; }
+header::after { content: ""; display: block; border-top: 2px dashed rgb(215 158 107 / .6); margin-bottom: 6px; }
+header nav a { color: #e6d3b3; }
+header nav a[aria-current="page"] { background: #f0dfbc; color: #3b2416; }
 header .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding-top: 14px; padding-bottom: 14px; }
 .marke { display: flex; align-items: center; gap: 14px; }
 .marke svg { width: 58px; height: 76px; flex: none; }
 .marke strong { font: 400 1.35rem/1.2 var(--display); }
 nav { display: flex; gap: 4px; }
 nav a, .filter a { text-decoration: none; color: var(--muted); font-weight: 600; padding: 8px 14px; border-radius: 999px; }
-nav a[aria-current="page"], .filter a[aria-current="page"] { background: var(--moss); color: var(--forest); }
+nav a[aria-current="page"], .filter a[aria-current="page"] { background: var(--stroh); color: var(--sattel); }
 
-main { padding-top: 32px; padding-bottom: 56px; display: grid; gap: 24px; }
+main.wrap { padding-top: 28px; padding-bottom: 40px; display: grid; gap: 24px; }
 .ansicht { display: grid; gap: 20px; }
 .lead { color: var(--muted); margin-top: 4px; }
 .status { font-size: .9rem; color: var(--muted); border: 1px dashed var(--line); border-radius: 8px; padding: 10px 14px; }
-.hinweis { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; background: var(--moss); border-radius: 12px; padding: 14px 18px; }
+.hinweis { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; background: var(--stroh); border-radius: 12px; padding: 14px 18px; }
 .filter { display: flex; flex-wrap: wrap; gap: 4px; }
 
 .tag-titel { margin: 12px 0 8px; }
 .plan { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
 .termin { display: grid; grid-template-columns: 84px 1fr auto; gap: 6px 16px; align-items: start; padding: 18px; }
 .termin + .termin { border-top: 1px solid var(--line); }
-.zeit { font: 400 1.6rem/1.1 var(--display); font-variant-numeric: tabular-nums; color: var(--forest); }
+.zeit { font: 400 1.6rem/1.1 var(--display); font-variant-numeric: tabular-nums; color: var(--sattel); }
 .info { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
 .gruppe { font-weight: 700; }
 .leise { color: var(--muted); font-size: .92rem; }
@@ -74,11 +79,11 @@ main { padding-top: 32px; padding-bottom: 56px; display: grid; gap: 24px; }
 .plaetze svg { width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-opacity: .35; stroke-width: 3.6; stroke-linecap: round; }
 .plaetze svg.belegt { stroke: var(--leather); stroke-opacity: 1; }
 .plaetze span { margin-left: 6px; font-size: .92rem; font-weight: 600; }
-.meins { font-size: .92rem; background: var(--moss); border-radius: 8px; padding: 8px 10px; margin-top: 4px; }
+.meins { font-size: .92rem; background: var(--stroh); border-radius: 8px; padding: 8px 10px; margin-top: 4px; }
 .leer { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 28px 20px; text-align: center; color: var(--muted); }
 
-button, .knopf { font: 600 .95rem/1.2 var(--body); border: 1px solid var(--forest); border-radius: 10px; background: var(--forest); color: var(--on-forest); padding: 11px 18px; cursor: pointer; text-decoration: none; display: inline-block; }
-button.zweit, .knopf.zweit { background: transparent; color: var(--forest); }
+button, .knopf { font: 600 .95rem/1.2 var(--body); border: 1px solid var(--sattel); border-radius: 10px; background: var(--sattel); color: var(--auf-sattel); padding: 11px 18px; cursor: pointer; text-decoration: none; display: inline-block; }
+button.zweit, .knopf.zweit { background: transparent; color: var(--sattel); }
 button.klein { padding: 6px 12px; font-size: .85rem; }
 button.weg { background: transparent; border-color: var(--line); color: var(--danger); }
 button:disabled { background: transparent; border-color: var(--line); color: var(--muted); cursor: default; }
@@ -98,7 +103,7 @@ input, select { font: 400 1rem var(--body); width: 100%; padding: 10px 12px; bor
 .neu { background: var(--leather); color: var(--surface); border-radius: 6px; font-size: .75rem; font-weight: 700; padding: 2px 7px; margin-left: 8px; }
 
 dialog { width: min(440px, calc(100% - 32px)); border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--ink); padding: 24px; }
-dialog::backdrop { background: rgb(10 25 16 / .55); }
+dialog::backdrop { background: rgb(30 18 8 / .55); }
 dialog form, #fertig { display: grid; gap: 14px; }
 .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); background: var(--ink); color: var(--bg); border-radius: 10px; padding: 12px 18px; font-weight: 600; }
 .toast:empty { display: none; }
@@ -145,9 +150,9 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
     <div class="marke">
       <svg viewBox="0 0 100 132" role="img" aria-label="Logo: Pferdekopf mit den Initialen CS">
         <path fill="var(--leather)" d="M55 3C50 8 47 14 46 21 C39 27 32 36 26 45 C21 53 14 59 11 66 C8 73 10 80 17 82 C22 84 27 82 30 78 C34 74 40 74 46 72 C51 71 54 68 56 64 C55 75 50 85 41 96 L87 96 C89 72 85 47 72 30 C69 25 66 22 63 20 C65 13 63 7 55 3 Z"/>
-        <path fill="none" stroke="var(--surface)" stroke-width="3.5" stroke-linecap="round" d="M62 22 C73 37 78 57 77 88 M62 22 C57 23 52 26 49 31"/>
-        <circle cx="45" cy="39" r="3.6" fill="var(--surface)"/>
-        <ellipse cx="18" cy="73" rx="2.4" ry="3.2" fill="var(--surface)" transform="rotate(35 18 73)"/>
+        <path fill="none" stroke="var(--kopf)" stroke-width="3.5" stroke-linecap="round" d="M62 22 C73 37 78 57 77 88 M62 22 C57 23 52 26 49 31"/>
+        <circle cx="45" cy="39" r="3.6" fill="var(--kopf)"/>
+        <ellipse cx="18" cy="73" rx="2.4" ry="3.2" fill="var(--kopf)" transform="rotate(35 18 73)"/>
         <text x="50" y="128" text-anchor="middle" font-family="Georgia, serif" font-size="30" letter-spacing="3" fill="var(--leather)">CS</text>
       </svg>
       <strong>Reitstunden Christina</strong>
@@ -191,12 +196,12 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
     <div class="kopf-christina">
       <div>
         <h1>Dein Stundenplan</h1>
-        <p class="lead">Testversion: Du siehst nur, was auf diesem Gerät eingetragen wurde.</p>
+        <p class="lead">Neue Anmeldungen erscheinen hier von selbst.</p>
       </div>
       <button type="button" class="zweit" id="sperren">Abschließen</button>
     </div>
     <div class="hinweis" id="fehlt" hidden>
-      <p><strong>Das Impressum ist noch leer.</strong> Bevor andere die Seite nutzen, müssen deine Angaben fest eingebaut werden.</p>
+      <p><strong>Für dein Impressum fehlen noch Angaben.</strong> Trag sie ganz unten ein, bevor du den Link verschickst.</p>
     </div>
     <form class="karte" id="neu">
       <h2>Freien Termin eintragen</h2>
@@ -225,8 +230,8 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
     <form class="karte" id="einstellungen">
       <h2>Deine Angaben</h2>
       <label>Handynummer für Abmeldungen per WhatsApp (freiwillig) <input type="tel" id="s-whatsapp" maxlength="30" autocomplete="off"></label>
-      <p class="leise">Ist sie eingetragen, öffnen die Abmelde-Knöpfe direkt den Chat mit dir.</p>
-      <p class="leise">In der Testversion bleiben alle Angaben auf diesem Gerät.</p>
+      <p class="leise">Ist sie eingetragen, öffnen die Abmelde-Knöpfe direkt den Chat mit dir. Sie ist dann auf der Seite zu sehen.</p>
+      <p class="leise">Die nächsten Felder braucht man laut Gesetz für Impressum und Datenschutz. Sie stehen öffentlich auf der Seite.</p>
       <label>Vor- und Nachname <input id="s-inhaber" maxlength="80"></label>
       <label>Straße und Hausnummer <input id="s-strasse" maxlength="80"></label>
       <label>PLZ und Ort <input id="s-ort" maxlength="80"></label>
@@ -255,10 +260,10 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
     <label>Vorname <input id="f-vorname" maxlength="40" required autocomplete="given-name"></label>
     <label>Erster Buchstabe vom Nachnamen <input id="f-nachname" maxlength="1" required autocomplete="off" autocapitalize="characters"></label>
     <label class="haken"><input type="checkbox" id="f-merken"> Meinen Namen auf diesem Gerät merken</label>
-    <p class="leise">Kinder unter 16 tragen bitte die Eltern ein. Mehr unter „Datenschutz“ am Seitenende.</p>
+    <p class="leise">Deinen Namen sieht nur Christina. Kinder unter 16 tragen bitte die Eltern ein. Mehr unter „Datenschutz“ am Seitenende.</p>
     <p class="fehler" id="f-fehler" hidden></p>
     <div class="reihe">
-      <button type="submit" id="f-senden">Eintragen</button>
+      <button type="submit" id="f-senden">Verbindlich eintragen</button>
       <button type="button" class="zweit" id="f-abbrechen">Abbrechen</button>
     </div>
   </form>
@@ -281,9 +286,9 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
 <dialog id="hinweis-dialog" aria-labelledby="h-titel">
   <div class="recht-text">
     <h2 id="h-titel">Deine Daten</h2>
-    <p>Das ist eine Testversion. Was du einträgst, wird nur auf deinem Gerät gespeichert und nicht verschickt.</p>
-    <p>Die Seite kommt von GitHub, dabei erfährt GitHub deine IP-Adresse.</p>
-    <p>Kinder unter 16 tragen bitte die Eltern ein.</p>
+    <p>Wenn du dich einträgst, speichern wir deinen Vornamen, den ersten Buchstaben vom Nachnamen und den Termin, um die Reitstunden zu planen. Die Namen sieht nur Christina.</p>
+    <p>Die Daten liegen bei Google (Firebase), die Seite kommt von GitHub. Beide erfahren dabei deine IP-Adresse.</p>
+    <p>Auf deinem Gerät merken wir uns deine Anmeldungen. Kinder unter 16 tragen bitte die Eltern ein.</p>
     <p class="links"><a href="#datenschutz">Datenschutzerklärung</a> <a href="#impressum">Impressum</a></p>
     <button type="button" id="h-ok" autofocus>OK</button>
   </div>
@@ -313,8 +318,6 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
 (() => {
   // Schlüssel werden gespeichert und stehen in Links (#grosse, #kleine), die Namen sieht man auf der Seite
   const GRUPPEN = { grosse: "Reitstunde", kleine: "Waldreitstunde" };
-  // Prüfsumme des Codes für "Für Christina", damit der Code nicht im Klartext in der Datei steht
-  const CODE_PRUEFSUMME = "48b69873ca11a1898cf843550f8091a2ea673783801c065682dae6ac5d3bfbe5";
   const $ = (id) => document.getElementById(id);
   let entsperrt = false;           // wurde der Code richtig eingegeben?
   const data = { termine: {}, anmeldungen: {}, einstellungen: {} };
@@ -346,6 +349,8 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
   const erinnernSitzung = (key) => { try { return JSON.parse(sessionStorage.getItem(key)); } catch (e) { return null; } };
   const isoTag = (d) => [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-");
   const beginn = (t) => new Date(t.datum + "T" + t.zeit);
+  // 0 Uhr nach dem Termintag, ab dann wird der Termin gelöscht
+  const endeVon = (datum) => { const d = new Date(datum + "T00:00"); d.setDate(d.getDate() + 1); return d.getTime(); };
   const tagLang = (t) => beginn(t).toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
   const wann = (t) => tagLang(t) + " um " + t.zeit + " Uhr";
   const gruppenName = (g) => GRUPPEN[g] || "Reitstunde";
@@ -515,16 +520,19 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
       h("Wer ist verantwortlich?"),
       zeilen("Reitstunden Christina", wert("inhaber"), wert("strasse"), wert("ort"), "E-Mail: " + wert("email")),
       h("Welche Daten und wofür?"),
-      p("Diese Seite ist eine Testversion. Was du einträgst (Vorname, erster Buchstabe vom Nachnamen, Termin und Zeitpunkt), wird nur in deinem Browser auf deinem Gerät gespeichert. Es wird nicht an uns oder andere verschickt."),
+      p("Wenn du dich einträgst, speichern wir deinen Vornamen, den ersten Buchstaben deines Nachnamens, den Termin und den Zeitpunkt der Anmeldung. Wir brauchen das, um die Reitstunden zu planen (Art. 6 Abs. 1 Buchst. b DSGVO). Ohne diese Angaben ist keine Anmeldung möglich."),
+      h("Wer sieht die Daten?"),
+      p("Die Namen werden nur in der Ansicht der Inhaberin angezeigt, die mit ihrem Code geschützt ist. Öffentlich sichtbar ist nur, wie viele Plätze belegt sind."),
       h("Dienstleister"),
       p("Die Seite wird über GitHub Pages bereitgestellt (GitHub, Inc., USA). Beim Aufruf verarbeitet GitHub technische Daten wie deine IP-Adresse, um die Seite sicher auszuliefern (Art. 6 Abs. 1 Buchst. f DSGVO)."),
-      p("GitHub kann Daten auch in den USA verarbeiten. Grundlage sind das EU-U.S. Data Privacy Framework oder EU-Standardvertragsklauseln."),
+      p("Termine und Anmeldungen liegen in Google Firebase (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland), die Datenbank in Belgien. Auch Google erhält beim Abruf deine IP-Adresse."),
+      p("GitHub und Google können Daten auch in den USA verarbeiten. Grundlage sind das EU-U.S. Data Privacy Framework oder EU-Standardvertragsklauseln."),
       h("Abmelden per WhatsApp"),
       p("Wenn du über WhatsApp schreibst, verarbeitet WhatsApp (WhatsApp Ireland Limited) deine Daten nach eigenen Regeln."),
       h("Speicherung auf deinem Gerät"),
-      p("Es gibt keine Werbung und kein Tracking. Auf deinem Gerät werden gespeichert: dass du den Hinweis gesehen hast, die eingetragenen Termine, Anmeldungen und Angaben und, wenn du das ankreuzt, dein Name für das nächste Mal."),
+      p("Es gibt keine Werbung und kein Tracking. Auf deinem Gerät speichern wir, dass du den Hinweis gesehen hast, und deine eigenen Anmeldungen, damit du sie siehst und dich abmelden kannst. Deinen Namen merken wir uns für das nächste Mal nur, wenn du das beim Eintragen ankreuzt."),
       h("Wie lange?"),
-      p("Bis du die Website-Daten in deinem Browser löschst. Vergangene Termine werden samt Anmeldungen um 0 Uhr nach dem Termintag gelöscht, oder beim nächsten Öffnen der Seite."),
+      p("Termine und Anmeldungen werden um 0 Uhr nach dem Termintag gelöscht, oder beim nächsten Aufruf der Seite."),
       h("Deine Rechte"),
       p("Du kannst Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und deine Daten zum Mitnehmen verlangen und der Verarbeitung nach Art. 6 Abs. 1 Buchst. f widersprechen. Schreib dazu an die E-Mail-Adresse oben. Du kannst dich auch bei einer Datenschutz-Aufsichtsbehörde beschweren, zum Beispiel bei der deines Bundeslandes."),
       h("Kinder"),
@@ -548,14 +556,11 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
   async function raeumeAuf() {
     if (raeumt || !store) return;
     raeumt = true;
-    const heute = isoTag(new Date());
-    try {
-      for (const [id, t] of Object.entries(data.termine)) {
-        if (!(t.datum < heute)) continue;
-        for (const a of anmeldungenFuer(id)) await store.remove("anmeldungen", a.id);
-        await store.remove("termine", id);
-      }
-    } catch (e) { toast("Alte Termine konnten nicht gelöscht werden."); }
+    for (const [id, t] of Object.entries(data.termine)) {
+      if (!((t.ende || endeVon(t.datum)) < Date.now())) continue;
+      try { await store.raeumen(id, anmeldungenFuer(id).map((a) => a.id)); }
+      catch (e) {}   // beim nächsten Durchlauf nochmal
+    }
     raeumt = false;
   }
 
@@ -701,7 +706,9 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
     else { try { localStorage.removeItem("rc-name"); } catch (e) {} }
     const warteliste = anmeldungenFuer(a.terminId).findIndex((x) => x.id === id) >= t.plaetze;
     $("e-titel").textContent = warteliste ? a.vorname + " steht auf der Warteliste" : a.vorname + " ist eingetragen";
-    $("e-text").textContent = "Testversion: Der Eintrag für " + wann(t) + " ist nur auf diesem Gerät gespeichert. Christina sieht ihn noch nicht.";
+    $("e-text").textContent = warteliste
+      ? "Jemand war eine Sekunde schneller. Christina sieht deinen Eintrag."
+      : "Der Platz für " + wann(t) + " ist bestätigt. Das Pferd wird vor Ort geplant.";
     $("anmelden").hidden = true;
     $("fertig").hidden = false;
     zeichne();
@@ -753,50 +760,107 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
     } catch (e) { toast("Das Speichern hat nicht geklappt."); }
   });
 
-  /* ---------- Speicher: nur dieses Gerät (Testmodus) ---------- */
-  const leererStand = () => ({ termine: {}, anmeldungen: {}, einstellungen: {} });
-  function geraeteSpeicher() {
-    const KEY = "reitstunden-christina-v2";   // v1 enthielt Beispieldaten
-    let kopie = null;
-    let zuletzt = null;
-    const lesen = () => {
-      try {
-        const roh = localStorage.getItem(KEY);
-        if (roh) return JSON.parse(roh);
-      } catch (e) {}
-      return kopie || leererStand();
+  /* ---------- Speicher: gemeinsame Datenbank im Internet ----------
+     Niemand muss sich anmelden. Termine und belegte Plätze darf jeder sehen, und jeder darf sich eintragen.
+     Namen lesen, Termine ändern und Anmeldungen entfernen geht nur mit Christinas Code.
+     Den Code prüft die Datenbank selbst (mit ihren Regeln), er steht nicht in dieser Datei. */
+  function onlineSpeicher(basis) {
+    let code = erinnernSitzung("rc-code");
+    let zuletzt = "";
+    let kette = Promise.resolve();
+    let unterwegs = false;
+    entsperrt = Boolean(code);
+
+    async function anfrage(pfad, { method = "GET", body, suche = "" } = {}) {
+      const antwort = await fetch(basis + "/" + pfad + ".json" + suche, {
+        method, cache: "no-store", body: body === undefined ? undefined : JSON.stringify(body)
+      });
+      if (!antwort.ok) {
+        const fehler = new Error("Das hat nicht geklappt. Versuch es gleich nochmal.");
+        fehler.status = antwort.status;
+        throw fehler;
+      }
+      return antwort.json();
+    }
+    // Die Namen gibt die Datenbank nur heraus, wenn in der Anfrage der richtige Code steht
+    const namen = (c) => anfrage("privat", { suche: "?orderBy=%22%24key%22&startAt=%22" + encodeURIComponent(c) + "%22" });
+    // Was nur mit Code erlaubt ist, schickt ihn zusammen mit der Uhrzeit des Servers mit,
+    // jedes Mal unter einer neuen Nummer, damit niemand einen alten Eintrag wiederverwenden kann
+    const mitCode = (was) => {
+      const ticket = neueId();
+      return anfrage("", { method: "PATCH", body: { ["zugang/" + ticket]: { schluessel: code, stempel: { ".sv": "timestamp" } }, ticket, ...was } });
     };
-    const zeigen = () => {
-      const stand = lesen();
+    const vergessen = () => { code = null; entsperrt = false; merkenSitzung("rc-code", null); };
+
+    async function einmalLaden() {
+      const [termine, angaben, oeffentlich, privat] = await Promise.all([
+        anfrage("termine"), anfrage("einstellungen"), anfrage("oeffentlich"),
+        code ? namen(code).catch((e) => { if (e.status !== 401) throw e; vergessen(); return null; }) : null
+      ]);
+      const anmeldungen = {};
+      for (const [id, a] of Object.entries(oeffentlich || {})) anmeldungen[id] = { ...a, ...((privat || {})[id] || {}) };
+      const stand = { termine: termine || {}, anmeldungen, einstellungen: angaben || {} };
+      $("status").hidden = true;
       const roh = JSON.stringify(stand);
       if (roh === zuletzt) return;
       zuletzt = roh;
       Object.assign(data, stand);
       datenDa();
-    };
-    const schreiben = (stand) => { kopie = stand; merken(KEY, stand); zeigen(); };
-    addEventListener("storage", zeigen);
-    setInterval(zeigen, 2000);
-    zeigen();
-    return {
-      ...codeTor(),
-      async save(sammlung, id, doc) { const s = lesen(); s[sammlung] = { ...s[sammlung], [id]: doc }; schreiben(s); },
-      async remove(sammlung, id) { const s = lesen(); delete s[sammlung][id]; schreiben(s); }
-    };
-  }
+    }
+    // nacheinander laden, damit eine ältere Antwort nie eine neuere überschreibt
+    const laden = () => (kette = kette.catch(() => {}).then(einmalLaden));
 
-  /* Code-Abfrage für "Für Christina" */
-  function codeTor() {
-    entsperrt = erinnernSitzung("rc-offen") === true;
+    async function takt() {
+      if (unterwegs || document.hidden) return;
+      unterwegs = true;
+      try { await laden(); }
+      catch (e) {
+        $("status").textContent = "Die Termine sind gerade nicht erreichbar. Prüf deine Internetverbindung.";
+        $("status").hidden = false;
+      }
+      unterwegs = false;
+    }
+    setInterval(takt, 5000);
+    document.addEventListener("visibilitychange", takt);
+    setTimeout(takt, 0);
+
     return {
-      async anmelden(code) {
-        const roh = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("reiten-" + code));
-        const summe = [...new Uint8Array(roh)].map((b) => b.toString(16).padStart(2, "0")).join("");
-        if (summe !== CODE_PRUEFSUMME) return false;
-        merkenSitzung("rc-offen", true);
+      async anmelden(eingabe) {
+        if (!/^\d{4,12}$/.test(eingabe)) return false;
+        try { await namen(eingabe); } catch (e) { if (e.status === 401) return false; throw e; }
+        code = eingabe;
+        merkenSitzung("rc-code", code);
+        await laden();
         return true;
       },
-      abmelden() { merkenSitzung("rc-offen", false); }
+      abmelden() { vergessen(); laden().catch(() => {}); },
+      async save(sammlung, id, doc) {
+        if (sammlung === "anmeldungen") {
+          // Öffentlich steht nur, dass ein Platz belegt ist
+          await anfrage("", { method: "PATCH", body: {
+            ["oeffentlich/" + id]: { terminId: doc.terminId, erstellt: { ".sv": "timestamp" } },
+            ["privat/" + id]: { vorname: doc.vorname, nachname: doc.nachname }
+          } });
+        } else if (sammlung === "termine") {
+          await mitCode({ ["termine/" + id]: { ...doc, ende: endeVon(doc.datum) } });
+        } else {
+          await mitCode({ [sammlung + "/" + id]: doc });
+        }
+        await laden().catch(() => {});
+      },
+      async remove(sammlung, id) {
+        await mitCode(sammlung === "anmeldungen"
+          ? { ["oeffentlich/" + id]: null, ["privat/" + id]: null }
+          : { [sammlung + "/" + id]: null });
+        await laden().catch(() => {});
+      },
+      // vergangene Termine samt Anmeldungen: das darf jedes Gerät, auch ohne Code
+      async raeumen(terminId, anmeldungIds) {
+        const weg = { ["termine/" + terminId]: null };
+        for (const a of anmeldungIds) { weg["oeffentlich/" + a] = null; weg["privat/" + a] = null; }
+        await anfrage("", { method: "PATCH", body: weg });
+        await laden().catch(() => {});
+      }
     };
   }
 
@@ -834,9 +898,9 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
     zeichne();
   });
 
+  // Adresse der Datenbank; sie darf öffentlich sein, den Schutz übernehmen die Datenbankregeln
   darfVerwalten = true;
-  $("status").textContent = "Testversion: Alles wird nur auf diesem Gerät gespeichert. Anmeldungen kommen noch nicht bei Christina an.";
-  store = geraeteSpeicher();
+  store = onlineSpeicher("https://reitstunden-christina-default-rtdb.europe-west1.firebasedatabase.app");
   zeichne();
   pruefeHinweis();
 })();
