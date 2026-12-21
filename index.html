@@ -144,11 +144,11 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
   <div class="wrap">
     <div class="marke">
       <svg viewBox="0 0 100 132" role="img" aria-label="Logo: Pferdekopf mit den Initialen CS">
-        <path fill="var(--forest)" d="M55 3 C50 8 47 14 46 21 C39 27 32 36 26 45 C21 53 14 59 11 66 C8 73 10 80 17 82 C22 84 27 82 30 78 C34 74 40 74 46 72 C51 71 54 68 56 64 C55 75 50 85 41 96 L87 96 C89 72 85 47 72 30 C69 25 66 22 63 20 C65 13 63 7 55 3 Z"/>
+        <path fill="var(--leather)" d="M55 3C50 8 47 14 46 21 C39 27 32 36 26 45 C21 53 14 59 11 66 C8 73 10 80 17 82 C22 84 27 82 30 78 C34 74 40 74 46 72 C51 71 54 68 56 64 C55 75 50 85 41 96 L87 96 C89 72 85 47 72 30 C69 25 66 22 63 20 C65 13 63 7 55 3 Z"/>
         <path fill="none" stroke="var(--surface)" stroke-width="3.5" stroke-linecap="round" d="M62 22 C73 37 78 57 77 88 M62 22 C57 23 52 26 49 31"/>
         <circle cx="45" cy="39" r="3.6" fill="var(--surface)"/>
         <ellipse cx="18" cy="73" rx="2.4" ry="3.2" fill="var(--surface)" transform="rotate(35 18 73)"/>
-        <text x="50" y="128" text-anchor="middle" font-family="Georgia, serif" font-size="30" letter-spacing="3" fill="var(--forest)">CS</text>
+        <text x="50" y="128" text-anchor="middle" font-family="Georgia, serif" font-size="30" letter-spacing="3" fill="var(--leather)">CS</text>
       </svg>
       <strong>Reitstunden Christina</strong>
     </div>
@@ -237,7 +237,7 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
       <label>Registereintrag (nur falls vorhanden) <input id="s-register" maxlength="80"></label>
       <div class="reihe"><button type="submit" class="zweit">Angaben speichern</button></div>
     </form>
-    <p class="leise">Termine und Anmeldungen, die älter als 8 Wochen sind, werden gelöscht, wenn du diese Ansicht öffnest.</p>
+    <p class="leise">Vergangene Termine werden samt Anmeldungen um 0 Uhr nach dem Termintag gelöscht (war die Seite zu, dann beim nächsten Öffnen).</p>
   </section>
 
   <section class="ansicht" id="ansicht-recht" hidden>
@@ -351,13 +351,15 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
   const gruppenName = (g) => GRUPPEN[g] || "Reitstunde";
   const vollerName = (a) => a.vorname + " " + a.nachname;
 
-  function kommende() {
-    const jetzt = new Date();
+  function alleTermine() {
     return Object.entries(data.termine)
       .map(([id, t]) => ({ id, ...t }))
-      .filter((t) => beginn(t) >= jetzt)
       .sort((a, b) => beginn(a) - beginn(b));
   }
+  // zum Eintragen: nur Stunden, die noch nicht angefangen haben
+  const kommende = () => alleTermine().filter((t) => beginn(t) >= new Date());
+  // für Christina: eine Stunde von heute bleibt bis 0 Uhr stehen, damit sie sieht, wer kommt
+  const abHeute = () => alleTermine().filter((t) => t.datum >= isoTag(new Date()));
   function anmeldungenFuer(terminId) {
     return Object.entries(data.anmeldungen)
       .map(([id, a]) => ({ id, ...a }))
@@ -454,7 +456,7 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
   }
 
   function zeichneVerwaltung() {
-    const termine = kommende();
+    const termine = abHeute();
     if (!termine.length) {
       $("verwaltung").replaceChildren(el("p", { class: "leer" }, "Noch keine Termine. Trag oben den ersten ein."));
       return;
@@ -522,7 +524,7 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
       h("Speicherung auf deinem Gerät"),
       p("Es gibt keine Werbung und kein Tracking. Auf deinem Gerät werden gespeichert: dass du den Hinweis gesehen hast, die eingetragenen Termine, Anmeldungen und Angaben und, wenn du das ankreuzt, dein Name für das nächste Mal."),
       h("Wie lange?"),
-      p("Bis du die Website-Daten in deinem Browser löschst. Termine, die älter als 8 Wochen sind, werden samt Anmeldungen gelöscht, sobald die Ansicht „Für Christina“ geöffnet wird."),
+      p("Bis du die Website-Daten in deinem Browser löschst. Vergangene Termine werden samt Anmeldungen um 0 Uhr nach dem Termintag gelöscht, oder beim nächsten Öffnen der Seite."),
       h("Deine Rechte"),
       p("Du kannst Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und deine Daten zum Mitnehmen verlangen und der Verarbeitung nach Art. 6 Abs. 1 Buchst. f widersprechen. Schreib dazu an die E-Mail-Adresse oben. Du kannst dich auch bei einer Datenschutz-Aufsichtsbehörde beschweren, zum Beispiel bei der deines Bundeslandes."),
       h("Kinder"),
@@ -541,19 +543,20 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
   $("hinweis-dialog").addEventListener("close", () => setTimeout(pruefeHinweis));
   $("h-ok").addEventListener("click", () => { hinweisOk = true; merken("rc-hinweis", true); pruefeHinweis(); });
 
-  /* ---------- alte Termine löschen (Datensparsamkeit) ---------- */
-  let aufgeraeumt = false;
+  /* ---------- vergangene Termine löschen: ab 0 Uhr nach dem Termintag ---------- */
+  let raeumt = false;
   async function raeumeAuf() {
-    if (aufgeraeumt || !entsperrt || !store) return;
-    aufgeraeumt = true;
-    const grenze = Date.now() - 56 * 86400000;   // 8 Wochen
+    if (raeumt || !store) return;
+    raeumt = true;
+    const heute = isoTag(new Date());
     try {
       for (const [id, t] of Object.entries(data.termine)) {
-        if (!(beginn(t) < grenze)) continue;
+        if (!(t.datum < heute)) continue;
         for (const a of anmeldungenFuer(id)) await store.remove("anmeldungen", a.id);
         await store.remove("termine", id);
       }
     } catch (e) { toast("Alte Termine konnten nicht gelöscht werden."); }
+    raeumt = false;
   }
 
   /* ---------- alles neu zeichnen ---------- */
@@ -581,8 +584,9 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
     $("fehlt").hidden = PFLICHT.every((feld) => angaben()[feld]);
     zeichneFilter(gruppe);
     zeichneListe(gruppe);
-    if (seite === "christina") { zeichneVerwaltung(); setTimeout(raeumeAuf); }
+    if (seite === "christina") zeichneVerwaltung();
     else $("verwaltung").replaceChildren();
+    setTimeout(raeumeAuf);   // zeichne läuft auch jede Minute, so greift das Löschen um 0 Uhr
     if (fokus) document.querySelector('[data-key="' + CSS.escape(fokus) + '"]')?.focus({ preventScroll: true });
   }
 
