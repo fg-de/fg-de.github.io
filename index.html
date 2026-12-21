@@ -208,7 +208,7 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
     <form class="karte" id="neu">
       <h2>Freien Termin eintragen</h2>
       <div class="felder">
-        <label>Gruppe <select id="n-gruppe"></select></label>
+        <label>Art <select id="n-gruppe"></select></label>
         <label>Datum <input type="date" id="n-datum" required></label>
         <label>Uhrzeit <input type="time" id="n-zeit" value="15:00" required></label>
         <label>Plätze <input type="number" id="n-plaetze" min="1" max="30" value="4" required></label>
@@ -231,7 +231,7 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
     <div id="verwaltung"></div>
     <form class="karte" id="einstellungen">
       <h2>Deine Angaben</h2>
-      <label>Handynummer für Abmeldungen per WhatsApp <input type="tel" id="s-whatsapp" maxlength="30" autocomplete="off"></label>
+      <label>Handynummer für Abmeldungen per WhatsApp (freiwillig) <input type="tel" id="s-whatsapp" maxlength="30" autocomplete="off"></label>
       <p class="leise">Ist sie eingetragen, öffnen die Abmelde-Knöpfe direkt den Chat mit dir. Sie ist dann auf der Seite zu sehen.</p>
       <p class="leise">Alles ab hier steht öffentlich im Impressum und in der Datenschutzerklärung.</p>
       <label>Vor- und Nachname <input id="s-inhaber" maxlength="80"></label>
@@ -302,7 +302,7 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
     <div class="felder">
       <label>Datum <input type="date" id="b-datum" required></label>
       <label>Uhrzeit <input type="time" id="b-zeit" required></label>
-      <label>Gruppe <select id="b-gruppe"></select></label>
+      <label>Art <select id="b-gruppe"></select></label>
       <label>Plätze <input type="number" id="b-plaetze" min="1" max="30" required></label>
     </div>
     <label>Hinweis (freiwillig) <input type="text" id="b-hinweis" maxlength="120"></label>
@@ -318,7 +318,8 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
 
 <script>
 (() => {
-  const GRUPPEN = { kleine: "Kleine Gruppe", grosse: "Große Gruppe" };
+  // Schlüssel bleiben wie bisher (stehen so in der Datenbank), nur die Namen auf der Seite zählen
+  const GRUPPEN = { grosse: "Reitstunde", kleine: "Waldreitstunde" };
   const ADMIN_EMAIL = "christina@example.com";   // Nutzer, der in Firebase angelegt wird
   const TEST_CODE = "";                          // Code wird nur von Firebase geprueft
   const $ = (id) => document.getElementById(id);
@@ -355,7 +356,7 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
   const beginn = (t) => new Date(t.datum + "T" + t.zeit);
   const tagLang = (t) => beginn(t).toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
   const wann = (t) => tagLang(t) + " um " + t.zeit + " Uhr";
-  const gruppenName = (g) => GRUPPEN[g] || "Gruppe";
+  const gruppenName = (g) => GRUPPEN[g] || "Reitstunde";
   const vollerName = (a) => a.vorname + " " + a.nachname;
 
   function kommende() {
@@ -479,7 +480,7 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
               for (const a of alle) await store.remove("anmeldungen", a.id);
               await store.remove("termine", t.id);
               if (alle.length) bescheidSagen("Der Termin ist gelöscht. Sag den Angemeldeten Bescheid:",
-                "Hallo zusammen, die Reitstunde am " + wann(t) + " (" + gruppenName(t.gruppe) + ") fällt leider aus. Viele Grüße, Christina");
+                "Hallo zusammen, die " + gruppenName(t.gruppe) + " am " + wann(t) + " fällt leider aus. Viele Grüße, Christina");
             }))),
         el("ul", { class: "teilnehmer" },
           ...(alle.length ? alle.map((a, i) =>
@@ -651,7 +652,7 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
     toast("Änderung gespeichert");
     if (angemeldet && (alt.datum !== neu.datum || alt.zeit !== neu.zeit)) {
       bescheidSagen("Der Termin ist verschoben. Sag den Angemeldeten Bescheid:",
-        "Hallo zusammen, die Reitstunde am " + wann(alt) + " (" + gruppenName(neu.gruppe) + ") ist verschoben. Neu: " + wann(neu) + ". Viele Grüße, Christina");
+        "Hallo zusammen, die " + gruppenName(neu.gruppe) + " am " + wann(alt) + " ist verschoben. Neu: " + wann(neu) + ". Viele Grüße, Christina");
     }
   });
 
