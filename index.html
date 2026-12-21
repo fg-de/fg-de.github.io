@@ -259,8 +259,9 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
     </div>
     <label>Vorname <input id="f-vorname" maxlength="40" required autocomplete="given-name"></label>
     <label>Erster Buchstabe vom Nachnamen <input id="f-nachname" maxlength="1" required autocomplete="off" autocapitalize="characters"></label>
+    <label>Wunschpferd (freiwillig) <input id="f-pferd" maxlength="40" autocomplete="off"></label>
     <label class="haken"><input type="checkbox" id="f-merken"> Meinen Namen auf diesem Gerät merken</label>
-    <p class="leise">Deinen Namen sieht nur Christina. Kinder unter 16 tragen bitte die Eltern ein. Mehr unter „Datenschutz“ am Seitenende.</p>
+    <p class="leise">Deinen Namen und dein Wunschpferd sieht nur Christina. Kinder unter 16 tragen bitte die Eltern ein. Mehr unter „Datenschutz“ am Seitenende.</p>
     <p class="fehler" id="f-fehler" hidden></p>
     <div class="reihe">
       <button type="submit" id="f-senden">Verbindlich eintragen</button>
@@ -286,7 +287,7 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
 <dialog id="hinweis-dialog" aria-labelledby="h-titel">
   <div class="recht-text">
     <h2 id="h-titel">Deine Daten</h2>
-    <p>Wenn du dich einträgst, speichern wir deinen Vornamen, den ersten Buchstaben vom Nachnamen und den Termin, um die Reitstunden zu planen. Die Namen sieht nur Christina.</p>
+    <p>Wenn du dich einträgst, speichern wir deinen Vornamen, den ersten Buchstaben vom Nachnamen, den Termin und, wenn du magst, dein Wunschpferd, um die Reitstunden zu planen. Namen und Wunschpferde sieht nur Christina.</p>
     <p>Die Daten liegen bei Google (Firebase), die Seite kommt von GitHub. Beide erfahren dabei deine IP-Adresse.</p>
     <p>Auf deinem Gerät merken wir uns deine Anmeldungen. Kinder unter 16 tragen bitte die Eltern ein.</p>
     <p class="links"><a href="#datenschutz">Datenschutzerklärung</a> <a href="#impressum">Impressum</a></p>
@@ -488,6 +489,7 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
                 el("strong", {}, a.vorname ? vollerName(a) : "Ohne Namen"),
                 i >= t.plaetze ? " (Warteliste)" : null,
                 bekannt && !bekannt.has(a.id) ? el("span", { class: "neu" }, "neu") : null,
+                a.pferd ? el("div", { class: "leise" }, "Wunschpferd: " + a.pferd) : null,
                 a.telefon ? el("div", {}, el("a", { href: "tel:" + String(a.telefon).replace(/[^\d+]/g, "") }, a.telefon)) : null),
               loeschKnopf("anm-" + a.id, "Entfernen", "Wirklich entfernen?", () => store.remove("anmeldungen", a.id))))
             : [el("li", { class: "leise" }, "Noch niemand eingetragen.")])));
@@ -520,7 +522,7 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
       h("Wer ist verantwortlich?"),
       zeilen("Reitstunden Christina", wert("inhaber"), wert("strasse"), wert("ort"), "E-Mail: " + wert("email")),
       h("Welche Daten und wofür?"),
-      p("Wenn du dich einträgst, speichern wir deinen Vornamen, den ersten Buchstaben deines Nachnamens, den Termin und den Zeitpunkt der Anmeldung. Wir brauchen das, um die Reitstunden zu planen (Art. 6 Abs. 1 Buchst. b DSGVO). Ohne diese Angaben ist keine Anmeldung möglich."),
+      p("Wenn du dich einträgst, speichern wir deinen Vornamen, den ersten Buchstaben deines Nachnamens, den Termin und den Zeitpunkt der Anmeldung, außerdem dein Wunschpferd, wenn du eins angibst. Wir brauchen das, um die Reitstunden zu planen (Art. 6 Abs. 1 Buchst. b DSGVO). Ohne Name ist keine Anmeldung möglich, das Wunschpferd ist freiwillig."),
       h("Wer sieht die Daten?"),
       p("Die Namen werden nur in der Ansicht der Inhaberin angezeigt, die mit ihrem Code geschützt ist. Öffentlich sichtbar ist nur, wie viele Plätze belegt sind."),
       h("Dienstleister"),
@@ -664,6 +666,7 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
     $("f-vorname").value = name.vorname || "";
     $("f-nachname").value = (name.nachname || "").charAt(0);
     $("f-merken").checked = Boolean(name.vorname);
+    $("f-pferd").value = "";
     $("f-fehler").hidden = true;
     $("anmelden").hidden = false;
     $("fertig").hidden = true;
@@ -681,6 +684,8 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
       nachname: buchstabe.toLocaleUpperCase("de") + ".",
       erstellt: Date.now()
     };
+    const pferd = $("f-pferd").value.trim();
+    if (pferd) a.pferd = pferd;
     if (!t) return meldeFehler("f-fehler", "Diesen Termin gibt es nicht mehr.");
     if ($("d-termin").textContent !== terminText(t)) {
       $("d-termin").textContent = terminText(t);
@@ -708,7 +713,7 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
     $("e-titel").textContent = warteliste ? a.vorname + " steht auf der Warteliste" : a.vorname + " ist eingetragen";
     $("e-text").textContent = warteliste
       ? "Jemand war eine Sekunde schneller. Christina sieht deinen Eintrag."
-      : "Der Platz für " + wann(t) + " ist bestätigt. Das Pferd wird vor Ort geplant.";
+      : "Der Platz für " + wann(t) + " ist bestätigt. " + (a.pferd ? "Dein Wunschpferd „" + a.pferd + "“ ist notiert. Welches Pferd du reitest, wird vor Ort geplant." : "Das Pferd wird vor Ort geplant.");
     $("anmelden").hidden = true;
     $("fertig").hidden = false;
     zeichne();
@@ -717,6 +722,7 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
   $("e-ok").addEventListener("click", () => $("dialog").close());
   $("e-weiter").addEventListener("click", () => {
     $("f-vorname").value = "";
+    $("f-pferd").value = "";
     $("anmelden").hidden = false;
     $("fertig").hidden = true;
     $("f-vorname").focus();
@@ -839,7 +845,7 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
           // Öffentlich steht nur, dass ein Platz belegt ist
           await anfrage("", { method: "PATCH", body: {
             ["oeffentlich/" + id]: { terminId: doc.terminId, erstellt: { ".sv": "timestamp" } },
-            ["privat/" + id]: { vorname: doc.vorname, nachname: doc.nachname }
+            ["privat/" + id]: { vorname: doc.vorname, nachname: doc.nachname, ...(doc.pferd ? { pferd: doc.pferd } : {}) }
           } });
         } else if (sammlung === "termine") {
           await mitCode({ ["termine/" + id]: { ...doc, ende: endeVon(doc.datum) } });
