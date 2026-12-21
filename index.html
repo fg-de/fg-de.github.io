@@ -5,13 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reitstunden Christina</title>
 <meta name="claude:search" content="Terminplan für Reitstunden: freie Termine ansehen, sich mit Namen eintragen und per WhatsApp abmelden. Eine eigene, mit Code geschützte Ansicht zum Eintragen und Ändern von Terminen, dazu Impressum und Datenschutzerklärung. Ruhiges Design mit Pferdelogo, Buchungsseite für einen Reitbetrieb.">
-<script>
-  // ===== HIER die zwei Werte aus Firebase zwischen die Anführungszeichen einfügen =====
-  window.EINSTELLUNGEN = {
-    datenbank: "https://reitstunden-christina-default-rtdb.europe-west1.firebasedatabase.app",
-    apiKey: "AIzaSyC0V-9KDqpwysP_zz2FSwKJoLHwHIV8mGk"
-  };
-</script>
 <style>
 /* Aufbau: Kopf mit Logo, darunter ein Stundenplan nach Tagen, die Uhrzeit ist der Anker jeder Zeile. */
 :root {
@@ -198,12 +191,12 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
     <div class="kopf-christina">
       <div>
         <h1>Dein Stundenplan</h1>
-        <p class="lead">Neue Anmeldungen erscheinen hier von selbst.</p>
+        <p class="lead">Testversion: Du siehst nur, was auf diesem Gerät eingetragen wurde.</p>
       </div>
       <button type="button" class="zweit" id="sperren">Abschließen</button>
     </div>
     <div class="hinweis" id="fehlt" hidden>
-      <p><strong>Für dein Impressum fehlen noch Angaben.</strong> Trag sie ganz unten ein, bevor du den Link verschickst.</p>
+      <p><strong>Das Impressum ist noch leer.</strong> Bevor andere die Seite nutzen, müssen deine Angaben fest eingebaut werden.</p>
     </div>
     <form class="karte" id="neu">
       <h2>Freien Termin eintragen</h2>
@@ -232,8 +225,8 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
     <form class="karte" id="einstellungen">
       <h2>Deine Angaben</h2>
       <label>Handynummer für Abmeldungen per WhatsApp (freiwillig) <input type="tel" id="s-whatsapp" maxlength="30" autocomplete="off"></label>
-      <p class="leise">Ist sie eingetragen, öffnen die Abmelde-Knöpfe direkt den Chat mit dir. Sie ist dann auf der Seite zu sehen.</p>
-      <p class="leise">Alles ab hier steht öffentlich im Impressum und in der Datenschutzerklärung.</p>
+      <p class="leise">Ist sie eingetragen, öffnen die Abmelde-Knöpfe direkt den Chat mit dir.</p>
+      <p class="leise">In der Testversion bleiben alle Angaben auf diesem Gerät.</p>
       <label>Vor- und Nachname <input id="s-inhaber" maxlength="80"></label>
       <label>Straße und Hausnummer <input id="s-strasse" maxlength="80"></label>
       <label>PLZ und Ort <input id="s-ort" maxlength="80"></label>
@@ -262,10 +255,10 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
     <label>Vorname <input id="f-vorname" maxlength="40" required autocomplete="given-name"></label>
     <label>Erster Buchstabe vom Nachnamen <input id="f-nachname" maxlength="1" required autocomplete="off" autocapitalize="characters"></label>
     <label class="haken"><input type="checkbox" id="f-merken"> Meinen Namen auf diesem Gerät merken</label>
-    <p class="leise">Deinen Namen sieht nur Christina. Kinder unter 16 tragen bitte die Eltern ein. Mehr unter „Datenschutz“ am Seitenende.</p>
+    <p class="leise">Kinder unter 16 tragen bitte die Eltern ein. Mehr unter „Datenschutz“ am Seitenende.</p>
     <p class="fehler" id="f-fehler" hidden></p>
     <div class="reihe">
-      <button type="submit" id="f-senden">Verbindlich eintragen</button>
+      <button type="submit" id="f-senden">Eintragen</button>
       <button type="button" class="zweit" id="f-abbrechen">Abbrechen</button>
     </div>
   </form>
@@ -288,9 +281,9 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
 <dialog id="hinweis-dialog" aria-labelledby="h-titel">
   <div class="recht-text">
     <h2 id="h-titel">Deine Daten</h2>
-    <p>Wenn du dich einträgst, speichern wir deinen Vornamen, den ersten Buchstaben vom Nachnamen und den Termin, um die Reitstunden zu planen. Die Namen sieht nur Christina.</p>
-    <p>Die Daten liegen bei Google (Firebase), die Seite kommt von GitHub. Beide erfahren dabei deine IP-Adresse.</p>
-    <p>Auf deinem Gerät merken wir uns deine Anmeldungen. Kinder unter 16 tragen bitte die Eltern ein.</p>
+    <p>Das ist eine Testversion. Was du einträgst, wird nur auf deinem Gerät gespeichert und nicht verschickt.</p>
+    <p>Die Seite kommt von GitHub, dabei erfährt GitHub deine IP-Adresse.</p>
+    <p>Kinder unter 16 tragen bitte die Eltern ein.</p>
     <p class="links"><a href="#datenschutz">Datenschutzerklärung</a> <a href="#impressum">Impressum</a></p>
     <button type="button" id="h-ok" autofocus>OK</button>
   </div>
@@ -318,16 +311,15 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
 
 <script>
 (() => {
-  // Schlüssel bleiben wie bisher (stehen so in der Datenbank), nur die Namen auf der Seite zählen
+  // Schlüssel werden gespeichert und stehen in Links (#grosse, #kleine), die Namen sieht man auf der Seite
   const GRUPPEN = { grosse: "Reitstunde", kleine: "Waldreitstunde" };
-  const ADMIN_EMAIL = "christina@example.com";   // Nutzer, der in Firebase angelegt wird
-  const TEST_CODE = "";                          // Code wird nur von Firebase geprueft
+  // Prüfsumme des Codes für "Für Christina", damit der Code nicht im Klartext in der Datei steht
+  const CODE_PRUEFSUMME = "48b69873ca11a1898cf843550f8091a2ea673783801c065682dae6ac5d3bfbe5";
   const $ = (id) => document.getElementById(id);
   let entsperrt = false;           // wurde der Code richtig eingegeben?
   const data = { termine: {}, anmeldungen: {}, einstellungen: {} };
   let store = null;
   let darfVerwalten = false;
-  let darfSchreiben = true;
   let geladen = false;
   let bekannt = null;              // Anmeldungen, die beim Öffnen schon da waren
   const gemeldet = new Set();
@@ -429,7 +421,7 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
     return el("div", { class: "termin" },
       el("div", { class: "zeit" }, t.zeit),
       info,
-      el("button", { type: "button", disabled: frei <= 0 || !darfSchreiben, "data-key": "ein-" + t.id, onclick: () => oeffneDialog(t.id) },
+      el("button", { type: "button", disabled: frei <= 0, "data-key": "ein-" + t.id, onclick: () => oeffneDialog(t.id) },
         frei > 0 ? "Eintragen" : "Ausgebucht"));
   }
 
@@ -521,19 +513,16 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
       h("Wer ist verantwortlich?"),
       zeilen("Reitstunden Christina", wert("inhaber"), wert("strasse"), wert("ort"), "E-Mail: " + wert("email")),
       h("Welche Daten und wofür?"),
-      p("Wenn du dich einträgst, speichern wir deinen Vornamen, den ersten Buchstaben deines Nachnamens, den Termin und den Zeitpunkt der Anmeldung. Wir brauchen das, um die Reitstunden zu planen (Art. 6 Abs. 1 Buchst. b DSGVO). Ohne diese Angaben ist keine Anmeldung möglich."),
-      h("Wer sieht die Daten?"),
-      p("Die Namen sieht nur die Inhaberin. Öffentlich sichtbar ist nur, wie viele Plätze belegt sind."),
+      p("Diese Seite ist eine Testversion. Was du einträgst (Vorname, erster Buchstabe vom Nachnamen, Termin und Zeitpunkt), wird nur in deinem Browser auf deinem Gerät gespeichert. Es wird nicht an uns oder andere verschickt."),
       h("Dienstleister"),
       p("Die Seite wird über GitHub Pages bereitgestellt (GitHub, Inc., USA). Beim Aufruf verarbeitet GitHub technische Daten wie deine IP-Adresse, um die Seite sicher auszuliefern (Art. 6 Abs. 1 Buchst. f DSGVO)."),
-      p("Termine und Anmeldungen liegen in Google Firebase (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland), die Datenbank in Belgien. Auch Google erhält beim Abruf deine IP-Adresse."),
-      p("GitHub und Google können Daten auch in den USA verarbeiten. Grundlage sind das EU-U.S. Data Privacy Framework oder EU-Standardvertragsklauseln."),
+      p("GitHub kann Daten auch in den USA verarbeiten. Grundlage sind das EU-U.S. Data Privacy Framework oder EU-Standardvertragsklauseln."),
       h("Abmelden per WhatsApp"),
       p("Wenn du über WhatsApp schreibst, verarbeitet WhatsApp (WhatsApp Ireland Limited) deine Daten nach eigenen Regeln."),
       h("Speicherung auf deinem Gerät"),
-      p("Es gibt keine Werbung und kein Tracking. Auf deinem Gerät speichern wir, dass du den Hinweis gesehen hast, und deine eigenen Anmeldungen, damit du sie siehst und dich abmelden kannst. Deinen Namen merken wir uns für das nächste Mal nur, wenn du das beim Eintragen ankreuzt."),
+      p("Es gibt keine Werbung und kein Tracking. Auf deinem Gerät werden gespeichert: dass du den Hinweis gesehen hast, die eingetragenen Termine, Anmeldungen und Angaben und, wenn du das ankreuzt, dein Name für das nächste Mal."),
       h("Wie lange?"),
-      p("Termine und Anmeldungen werden 8 Wochen nach dem Termin gelöscht, sobald die Inhaberin ihre Ansicht öffnet."),
+      p("Bis du die Website-Daten in deinem Browser löschst. Termine, die älter als 8 Wochen sind, werden samt Anmeldungen gelöscht, sobald die Ansicht „Für Christina“ geöffnet wird."),
       h("Deine Rechte"),
       p("Du kannst Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und deine Daten zum Mitnehmen verlangen und der Verarbeitung nach Art. 6 Abs. 1 Buchst. f widersprechen. Schreib dazu an die E-Mail-Adresse oben. Du kannst dich auch bei einer Datenschutz-Aufsichtsbehörde beschweren, zum Beispiel bei der deines Bundeslandes."),
       h("Kinder"),
@@ -681,7 +670,6 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
       terminId: offenerTermin,
       vorname: $("f-vorname").value.trim(),
       nachname: buchstabe.toLocaleUpperCase("de") + ".",
-      telefon: "",   // wird nicht mehr abgefragt, die Datenbankregeln erwarten aber das Feld
       erstellt: Date.now()
     };
     if (!t) return meldeFehler("f-fehler", "Diesen Termin gibt es nicht mehr.");
@@ -709,9 +697,7 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
     else { try { localStorage.removeItem("rc-name"); } catch (e) {} }
     const warteliste = anmeldungenFuer(a.terminId).findIndex((x) => x.id === id) >= t.plaetze;
     $("e-titel").textContent = warteliste ? a.vorname + " steht auf der Warteliste" : a.vorname + " ist eingetragen";
-    $("e-text").textContent = warteliste
-      ? "Jemand war eine Sekunde schneller. Christina sieht deinen Eintrag."
-      : "Der Platz für " + wann(t) + " ist bestätigt. Das Pferd wird vor Ort geplant.";
+    $("e-text").textContent = "Testversion: Der Eintrag für " + wann(t) + " ist nur auf diesem Gerät gespeichert. Christina sieht ihn noch nicht.";
     $("anmelden").hidden = true;
     $("fertig").hidden = false;
     zeichne();
@@ -795,153 +781,18 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
     };
   }
 
-  /* Code-Abfrage ohne Firebase (Test und private Vorschau) */
+  /* Code-Abfrage für "Für Christina" */
   function codeTor() {
     entsperrt = erinnernSitzung("rc-offen") === true;
     return {
       async anmelden(code) {
-        if (code !== TEST_CODE) return false;
+        const roh = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("reiten-" + code));
+        const summe = [...new Uint8Array(roh)].map((b) => b.toString(16).padStart(2, "0")).join("");
+        if (summe !== CODE_PRUEFSUMME) return false;
         merkenSitzung("rc-offen", true);
         return true;
       },
       abmelden() { merkenSitzung("rc-offen", false); }
-    };
-  }
-
-  /* ---------- Speicher: Firebase (Online-Version, z. B. auf GitHub) ---------- */
-  function firebaseSpeicher(einstellungen) {
-    const basis = einstellungen.datenbank.trim().replace(/\/+$/, "");
-    const schluessel = encodeURIComponent(einstellungen.apiKey.trim());
-    let sitzung = erinnernSitzung("rc-sitzung");
-    let zuletzt = "";
-    let kette = Promise.resolve();
-    let unterwegs = false;
-    entsperrt = Boolean(sitzung);
-
-    const abmelden = () => { sitzung = null; entsperrt = false; merkenSitzung("rc-sitzung", null); };
-    const neueSitzung = (idToken, refreshToken, sekunden) => {
-      sitzung = { idToken, refreshToken, bis: Date.now() + (Number(sekunden) - 60) * 1000 };
-      merkenSitzung("rc-sitzung", sitzung);
-    };
-
-    async function token() {
-      if (!sitzung) throw new Error("Bitte gib den Code nochmal ein.");
-      if (Date.now() < sitzung.bis) return sitzung.idToken;
-      const antwort = await fetch("https://securetoken.googleapis.com/v1/token?key=" + schluessel, {
-        method: "POST", body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: sitzung.refreshToken })
-      });
-      if (!antwort.ok) { abmelden(); zeichne(); throw new Error("Bitte gib den Code nochmal ein."); }
-      const j = await antwort.json();
-      neueSitzung(j.id_token, j.refresh_token, j.expires_in);
-      return sitzung.idToken;
-    }
-
-    async function anfrage(pfad, { method = "GET", body, admin = false } = {}) {
-      const auth = admin ? "?auth=" + encodeURIComponent(await token()) : "";
-      const antwort = await fetch(basis + "/" + pfad + ".json" + auth, {
-        method, cache: "no-store", body: body === undefined ? undefined : JSON.stringify(body)
-      });
-      if (!antwort.ok) throw new Error("Die Datenbank hat abgelehnt (" + antwort.status + "). Prüf die Regeln in Firebase.");
-      return antwort.json();
-    }
-
-    async function einmalLaden() {
-      const [termine, angaben, oeffentlich, privat] = await Promise.all([
-        anfrage("termine"), anfrage("einstellungen"), anfrage("oeffentlich"),
-        sitzung ? anfrage("privat", { admin: true }) : null
-      ]);
-      const anmeldungen = {};
-      for (const [id, a] of Object.entries(oeffentlich || {})) anmeldungen[id] = { ...a, ...((privat || {})[id] || {}) };
-      const stand = { termine: termine || {}, anmeldungen, einstellungen: angaben || {} };
-      $("status").hidden = true;
-      const roh = JSON.stringify(stand);
-      if (roh === zuletzt) return;
-      zuletzt = roh;
-      Object.assign(data, stand);
-      datenDa();
-    }
-    // nacheinander laden, damit eine ältere Antwort nie eine neuere überschreibt
-    const laden = () => (kette = kette.catch(() => {}).then(einmalLaden));
-
-    async function takt() {
-      if (unterwegs || document.hidden) return;
-      unterwegs = true;
-      try { await laden(); }
-      catch (e) {
-        $("status").textContent = "Die Termine sind gerade nicht erreichbar. Prüf deine Internetverbindung.";
-        $("status").hidden = false;
-      }
-      unterwegs = false;
-    }
-    setInterval(takt, 5000);
-    document.addEventListener("visibilitychange", takt);
-    setTimeout(takt, 0);
-
-    return {
-      async anmelden(code) {
-        const antwort = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + schluessel, {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email: ADMIN_EMAIL, password: "reiten-" + code, returnSecureToken: true })
-        });
-        const j = await antwort.json();
-        if (!antwort.ok) {
-          const grund = (j.error && j.error.message) || "";
-          if (grund.startsWith("TOO_MANY")) throw new Error("Zu viele Versuche. Warte ein paar Minuten.");
-          if (/INVALID_LOGIN|INVALID_PASSWORD|EMAIL_NOT_FOUND/.test(grund)) return false;
-          throw new Error("Die Anmeldung ist in Firebase noch nicht richtig eingerichtet.");
-        }
-        neueSitzung(j.idToken, j.refreshToken, j.expiresIn);
-        try { await laden(); } catch (e) { abmelden(); throw e; }
-        return true;
-      },
-      abmelden() { abmelden(); laden().catch(() => {}); },
-      async save(sammlung, id, doc) {
-        if (sammlung === "anmeldungen") {
-          // Öffentlich steht nur, dass ein Platz belegt ist. Name und Nummer kann nur Christina lesen.
-          await anfrage("", { method: "PATCH", body: {
-            ["oeffentlich/" + id]: { terminId: doc.terminId, erstellt: { ".sv": "timestamp" } },
-            ["privat/" + id]: { vorname: doc.vorname, nachname: doc.nachname, telefon: doc.telefon }
-          } });
-        } else {
-          await anfrage(sammlung + "/" + id, { method: "PUT", body: doc, admin: true });
-        }
-        await laden().catch(() => {});
-      },
-      async remove(sammlung, id) {
-        if (sammlung === "anmeldungen") await anfrage("", { method: "PATCH", admin: true, body: { ["oeffentlich/" + id]: null, ["privat/" + id]: null } });
-        else await anfrage(sammlung + "/" + id, { method: "DELETE", admin: true });
-        await laden().catch(() => {});
-      }
-    };
-  }
-
-  /* ---------- Speicher: gemeinsame Datenbank ---------- */
-  async function datenbankSpeicher() {
-    const [db, user] = await Promise.all([claude.use("db"), claude.use("user")]);
-    if (!db) return null;
-    darfVerwalten = (await user?.canEdit()) ?? false;
-    darfSchreiben = (await user?.can("data.write")) ?? true;
-    const offen = new Set(["termine", "anmeldungen", "einstellungen"]);
-    const warten = setTimeout(() => { $("status").textContent = "Die Termine sind gerade nicht erreichbar. Sie erscheinen, sobald die Verbindung wieder da ist."; $("status").hidden = false; }, 10000);
-    for (const sammlung of [...offen]) {
-      db.collection(sammlung).onSnapshot((snap) => {
-        data[sammlung] = Object.fromEntries(snap.docs.map((d) => [d.id, d.data()]));
-        if (!snap.metadata.fromCache || snap.size) offen.delete(sammlung);
-        if (offen.size) return;
-        clearTimeout(warten);
-        $("status").textContent = darfSchreiben ? "" : "Du kannst die Termine ansehen, dich aber hier nicht eintragen. Schreib Christina per WhatsApp.";
-        $("status").hidden = darfSchreiben;
-        datenDa();
-      }, () => {
-        clearTimeout(warten);
-        $("status").textContent = "Die Termine konnten nicht geladen werden. Lade die Seite neu.";
-        $("status").hidden = false;
-      });
-    }
-    return {
-      ...codeTor(),
-      save: (sammlung, id, doc) => db.collection(sammlung).doc(id).set(doc),
-      remove: (sammlung, id) => db.collection(sammlung).doc(id).delete()
     };
   }
 
@@ -979,25 +830,9 @@ body.recht main > :not(#ansicht-recht) { display: none !important; }
     zeichne();
   });
 
-  const fb = window.EINSTELLUNGEN || {};
-  if (fb.datenbank && fb.apiKey) {
-    darfVerwalten = true;
-    store = firebaseSpeicher(fb);
-  } else if (fb.datenbank || fb.apiKey) {
-    $("status").textContent = "Es fehlt noch einer der zwei Firebase-Werte oben in der Datei.";
-  } else if (window.claude?.use) {
-    datenbankSpeicher().then((s) => {
-      store = s;
-      if (!s) $("status").textContent = "Bitte melde dich an, um die Termine zu sehen.";
-    });
-  } else if (TEST_CODE) {
-    darfVerwalten = true;
-    $("status").textContent = "Testversion: Einträge werden nur auf diesem Gerät gespeichert.";
-    store = geraeteSpeicher();
-    zeichne();
-  } else {
-    $("status").textContent = "Diese Seite ist noch nicht mit der Datenbank verbunden.";
-  }
+  darfVerwalten = true;
+  $("status").textContent = "Testversion: Alles wird nur auf diesem Gerät gespeichert. Anmeldungen kommen noch nicht bei Christina an.";
+  store = geraeteSpeicher();
   zeichne();
   pruefeHinweis();
 })();
